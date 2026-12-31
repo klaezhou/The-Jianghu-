@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>武林 · 山河图</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1c382e;--gold:#b18a4e;--paper:#f6f2e7;--muted:#637067;--line:#d5d0bc}
+body{margin:0;color:var(--ink);background:#e2e7df;font:14px/1.55 "PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2,p{margin:0}h1,h2{font-family:"Songti SC",STSong,serif}h1{font-size:25px;letter-spacing:3px}h2{font-size:22px}
+header{background:#193a32;color:#f5ecd6;display:flex;gap:18px;align-items:center;padding:13px 24px;flex-wrap:wrap}
+header small{color:#cfcbaf;letter-spacing:2px}
+header span{margin-left:auto}
+button,select,a{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);padding:6px 11px;border-radius:5px;cursor:pointer;text-decoration:none}
+button:hover,select:hover,a:hover{background:#e8e3d3}
+header button,header a{background:transparent;border-color:#577164}
+header button:hover,header a:hover{background:#2d5548}
+main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;padding:14px;max-width:2000px;margin:auto}
+article,aside{background:var(--paper);border:1px solid #c6cabb;border-radius:7px;overflow:hidden}
+.tools,.row,.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tools{padding:10px 12px}.tools label{display:flex;align-items:center;gap:4px}.tools .zoom{margin-left:auto;display:flex;align-items:center;gap:6px}
+#frame{position:relative;overflow:auto;max-height:calc(100dvh - 180px);background:#e7e0c7;overscroll-behavior:contain}
+canvas{display:block;cursor:crosshair;touch-action:pan-x pan-y}
+#sheet{margin:auto;position:relative}
+.legend{padding:10px 12px;justify-content:space-between;font-size:13px;border-top:1px solid var(--line)}
+.legend span{white-space:nowrap}.key{width:11px;height:11px;border-radius:2px;display:inline-block;margin-right:5px}
+aside{padding:17px;align-self:start}
+aside .row{justify-content:space-between}
+.sub{font-size:12px;color:var(--muted);letter-spacing:.6px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#place{color:#8b402d}#placeInfo{margin-top:4px}
+#where{width:100%;margin:8px 0 12px}
+#route{margin:10px 0;font-size:14px;font-variant-numeric:tabular-nums}
+#route b{color:#9f3c22}
+#trip{font-size:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.8}
+#start{background:#1a4d41;color:white;border-color:#1a4d41}
+#clear{font-size:13px}#limit{width:85px}
+#summary{font-size:13px;margin:12px 0}
+#reach{display:flex;flex-wrap:wrap;gap:5px;max-height:220px;overflow:auto}
+#reach button{font-size:12px;padding:4px 7px}
+#legendNote{color:#637067;font-size:12px;margin-top:10px}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:6px}header{padding:10px}header small{display:none}header span{margin-left:0}#frame{max-height:65dvh}.tools{gap:6px}.tools .zoom{margin-left:0}aside{padding:14px}}
+@page{size:A3 landscape;margin:10mm}
+@media print{body,article{background:white;border:0}main{display:block;padding:0;max-width:none}header{padding:0 0 4mm;color:var(--ink);background:white}aside,.tools,header span,header button,header a,header small{display:none}#frame{max-height:none;overflow:visible}#sheet,canvas{width:100%!important;height:auto!important}.legend{padding:3mm 0}canvas{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><h1>武林 · 山河图</h1><small>六域　廿八处江湖据点</small><span></span><a href="world.json" download>地图数据</a><button id="export">导出高清图</button><button id="print">打印地图</button></header>
+<main>
+<article>
+<div class="tools">
+<label><input type="checkbox" id="grid" checked>格线</label>
+<label><input type="checkbox" id="names" checked>地名</label>
+<label><input type="checkbox" id="region" checked>分区</label>
+<label><input type="checkbox" id="range" checked>可达范围</label>
+<div class="zoom"><button id="out" aria-label="缩小">−</button><button id="fit">全图</button><button id="in" aria-label="放大">＋</button></div>
+</div>
+<div id="frame"><div id="sheet"><canvas id="map" aria-label="山河地图，点击格子查询路线"></canvas></div></div>
+<div class="legend" id="legend"></div>
+</article>
+<aside>
+<div class="sub">地点与路线</div>
+<select id="where" aria-label="查找地点"></select>
+<div class="row"><h2 id="place"></h2><b id="coordinate"></b></div>
+<p id="placeInfo"></p>
+<hr>
+<div class="row"><b>起点</b><span id="origin"></span></div>
+<div id="route" aria-live="polite"></div>
+<div class="row"><button id="start">设为起点</button><button id="clear">重置</button></div>
+<hr>
+<div class="row"><label for="limit">本轮脚程</label><select id="limit"></select></div>
+<p id="summary"></p>
+<div id="reach"></div>
+<p id="legendNote">点地图任意一格查看路线。陆地上下左右走，沿江可顺水道转弯。通行消耗按进入的地形计算。</p>
+</aside>
+</main>
+<script src="山河.js"></script>
+<script src="绘图.js"></script>
+</body>
+</html>
