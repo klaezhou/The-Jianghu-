@@ -62,6 +62,9 @@ table{font-size:10pt;min-width:0}th{color:#222;background:#ddd}
 def render_chapter(key):
     text = (ROOT / (key + '.md')).read_text()
     html = markdown.markdown(text, extensions=['tables'])
+    if key == '首局':
+        example = (ROOT / '保单.html').read_text()
+        html = html.replace('<h2>桌面准备</h2>', example + '<h2>桌面准备</h2>')
     for name in CHAPTERS:
         html = html.replace(f'href="{name}.md"', f'href="#{name}"')
     html = html.replace('href="../jianghu-world/地图.html"', 'href="#地图"')
@@ -93,7 +96,7 @@ def build():
     return f"""<!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>武林 · 山河争衡｜规则书 1.1</title><style>{CSS}</style></head>
+<title>武林 · 山河争衡｜规则书 1.2</title><style>{CSS}</style></head>
 <body><nav aria-label="章节"><strong>山河争衡</strong>{links}
 <button onclick="window.print()">打印规则书</button></nav>
 <main>{''.join(sections)}</main></body></html>"""

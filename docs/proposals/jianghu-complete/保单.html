@@ -1,0 +1,102 @@
+<div class="case" id="case">
+<h2>一张保单，两条路</h2>
+<p>梁破浪在 L9，叶知秋在 Q9。武当收了 1 两护送费，沈砚却在 M11 等着截货。丐帮可以押沈砚会翻脸，也能提前改走另一条路。试试改变去处和出发时间，看看谁能拿到保单。</p>
+<fieldset>
+<legend>梁破浪怎么走</legend>
+<label><input type="radio" name="plan" value="rush" checked> 直奔洛阳</label>
+<label><input type="radio" name="plan" value="wait"> 等三拍再去洛阳</label>
+<label><input type="radio" name="plan" value="check"> 改去听雨楼</label>
+</fieldset>
+<div class="board" aria-label="中原镖局到洛阳及听雨楼的路线"></div>
+<div class="key">梁 · 梁破浪　叶 · 叶知秋　沈 · 沈砚</div>
+<label class="clock">第 <output id="beat">0</output> 拍 <input type="range" id="time" min="0" max="6" value="0" aria-label="查看第几拍"></label>
+<button type="button" id="next">下一拍</button> <button type="button" id="end">看结果</button>
+<p aria-live="polite" id="result"></p>
+<small>固定示例中，沈砚截击值 10，梁破浪防守值 9。叶知秋到场时加 1，平点由守方获胜。去洛阳时梁破浪明行、叶知秋押中后护送。去听雨楼时换叶知秋明行，梁破浪暗行。</small>
+</div>
+<style>
+.case{background:#e9eadc;padding:16px 20px;border:1px solid #b9bca4}
+.case h2{margin-top:0}
+.case fieldset{border:none;padding:0;margin:0 0 12px}
+.case legend{font-weight:bold}
+.case label{display:inline-block;cursor:pointer;margin:4px 14px 4px 0}
+.case .board{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;font-size:13px}
+.case .cell{background:#f9f5e8;padding:4px;text-align:center;min-height:70px}
+.case .road{background:#d3dfb9}
+.case .town{font-weight:bold}
+.case .people{display:block;color:#963b20;font-weight:bold}
+.case .key{font-size:14px;margin:8px 0}
+.case .clock{display:flex;align-items:center;gap:6px}
+.case .clock input{flex:1}
+.case button{background:#214b3d;color:white;border:none;padding:8px 16px;cursor:pointer;font-size:15px}
+.case #result{font-weight:bold}
+@media(max-width:550px){.case{padding:10px}.case .cell{font-size:11px;padding:2px}}
+@media print{.case{display:none}}
+</style>
+<script>
+(() => {
+  const byId = id => document.getElementById(id)
+  const board = document.querySelector('.case .board')
+  const towns = {L9:'镖局',Q9:'听雨楼',M11:'洛阳'}
+  const cells = {}
+  for (const row of [9,10,11]) {
+    for (const col of 'LMNOPQ') {
+      const key = col + row
+      const cell = document.createElement('div')
+      cell.className = 'cell'
+      cell.textContent = key
+      if (towns[key]) {
+        cell.classList.add('town')
+        cell.append(document.createElement('br'),towns[key])
+      }
+      cells[key] = cell
+      board.append(cell)
+    }
+  }
+  const paths = {
+    rush: ['L9','L10','M10','M11','M11','M11','M11'],
+    wait: ['L9','L9','L9','L9','L10','M10','M11'],
+    check: ['L9','M9','N9','O9','P9','Q9','Q9']
+  }
+  const escort = ['Q9','P9','O9','N9','N10','M10','M11']
+  const slider = byId('time')
+  function show() {
+    const plan = document.querySelector('input[name=plan]:checked').value
+    const step = Number(slider.value)
+    const path = paths[plan]
+    byId('beat').value = step
+    for (const [key,cell] of Object.entries(cells)) {
+      cell.classList.toggle('road',path.includes(key))
+      cell.querySelector('.people')?.remove()
+    }
+    const people = [[path[step],'梁'],[plan === 'check' ? 'Q9' : escort[step],'叶'],['M11','沈']]
+    for (const [key,name] of people) {
+      const cell = cells[key]
+      const label = cell.querySelector('.people') || document.createElement('span')
+      label.className = 'people'
+      label.textContent += name
+      cell.append(label)
+    }
+    let message = '保单还在梁破浪手中。'
+    if (plan === 'rush' && step >= 3) {
+      message = '第 3 拍沈砚截中。叶知秋还在 N9，晚了三拍。沈砚拿走保单，梁破浪受伤停步。'
+    } else if (plan === 'wait' && step === 6) {
+      message = '两人同拍抵达。叶知秋护送，防守值升至 10。梁破浪守住保单，交货得 3 两、2 点中原声望和一份举荐。'
+    } else if (plan === 'check' && step >= 5) {
+      message = '第 5 拍到听雨楼，沈砚扑空。办事时丐帮用保单查账，得 1 点塞北声望。下轮私看武当的暗行终点、加速和明行行动种类。'
+    } else if (plan === 'wait' && step < 4) {
+      message = '梁破浪在镖局等候。叶知秋正在赶往洛阳。'
+    }
+    byId('result').textContent = message
+    byId('next').disabled = step === 6
+  }
+  document.querySelectorAll('input[name=plan]').forEach(input => input.onchange = () => {
+    slider.value = 0
+    show()
+  })
+  slider.oninput = show
+  byId('next').onclick = () => {slider.stepUp();show()}
+  byId('end').onclick = () => {slider.value = 6;show()}
+  show()
+})()
+</script>
