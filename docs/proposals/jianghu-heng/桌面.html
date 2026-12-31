@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>武林 · 山河局｜试玩桌面</title>
+<style>
+:root{--paper:#f6f1e6;--ink:#1e3634;--red:#9f382d;--line:#a29a84;--muted:#586461}
+*{box-sizing:border-box}body{margin:0;background:#263f3a;color:var(--ink);font:15px/1.6 "PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1040px;margin:auto;padding:16px}section{background:var(--paper);padding:24px;margin-bottom:18px;border-radius:6px}
+h1,h2,h3{font-family:"Songti SC","SimSun",serif;line-height:1.35;margin:0}h1{font-size:32px;letter-spacing:3px}h2{font-size:23px}h3{font-size:18px}
+header,.row,nav{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}nav{justify-content:flex-start;color:white;margin:0 0 16px}
+a,button{font:inherit;cursor:pointer;background:#fcf8ed;border:1px solid var(--line);border-radius:4px;color:var(--ink);padding:5px 12px;text-decoration:none}button:hover,a:hover{background:#ddd9c7}
+small,.muted{color:var(--muted)}.red{color:var(--red)}.grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.map{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:26px 42px;margin:20px 0}
+.map:before{content:"";position:absolute;inset:0;pointer-events:none}
+.roads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.site{z-index:1;padding:12px;border:1px solid var(--line);border-top:4px solid #916737;background:#fffdf6;border-radius:4px;min-height:154px}
+.site:nth-of-type(n+4){border-top-color:#b24733}.site:nth-of-type(n+7){border-top-color:#376f62}
+.site b{font-size:19px}.site p{font-size:14px;margin:3px 0 2px}.site textarea{resize:vertical;min-height:62px}
+textarea,input{width:100%;font:inherit;border:0;border-bottom:1px solid var(--line);color:var(--ink);background:transparent}
+textarea{display:block}input[type=checkbox]{width:16px;accent-color:var(--red)}label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.card{border:1px solid var(--line);padding:12px;border-radius:3px;background:#fffdf6;break-inside:avoid}
+.card h3{margin-bottom:5px;color:var(--red)}.card p{margin:3px 0}.card small{font-size:13px}
+.faction{border-left:6px solid var(--color)}.faction h2{color:var(--color)}.faction p{margin:5px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:5px;text-align:left;border-bottom:1px solid #c5bda9}
+th{white-space:nowrap}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
+.strip{font-size:14px;line-height:1.7;background:#ebe5d6;padding:8px;margin:6px 0}
+.deck{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.tokens{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:12px}.token{text-align:center;line-height:1.4;padding:8px;border:1px dashed var(--line)}
+@media(max-width:660px){main{padding:6px}section{padding:12px}.map{gap:15px 10px}.site{padding:6px}.site b{font-size:16px}.site p{font-size:12px}.grid,.deck{grid-template-columns:1fr}.tokens{grid-template-columns:repeat(3,1fr)}.checks{grid-template-columns:1fr}}
+@page{size:A4;margin:11mm}
+@media print{body,main,section{background:white;margin:0;padding:0;color:#111}nav,.screen{display:none!important}section{break-after:page}section:last-child{break-after:auto}.map{gap:20px 27px}.site{min-height:135px}.deck{grid-template-columns:repeat(3,1fr)}.card{padding:10px}.site,.card,.strip{background:white}h1{font-size:24px}body{font-size:13px}textarea{min-height:58px;resize:none}.tokens{grid-template-columns:repeat(6,1fr)}}
+</style>
+<main>
+<nav><button id="dice">掷 d8</button><span id="roll" aria-live="polite"></span><button onclick="print()">打印整套材料</button><a href="#map">地图</a><a href="#factions">门派板</a><a href="#wishes">心愿</a><a href="#cards">牌库</a><a href="#orders">暗选单</a><span>纸笔试玩 · 四人</span></nav>
+<section id="map">
+<header><h1>武林 · 山河局</h1><span>官道 ━━　暗道 ┄┄</span></header>
+<p>每处一个普通办事名额。武馆、拜师和门派行动另算。每轮先明行，再议事、暗行、结算。第 3、6、9 轮后推举盟主。</p>
+<div class="map" id="board">
+<svg class="roads" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true">
+<g fill="none" stroke="#54675b" stroke-width="3"><path d="M100 100H500V500H100Z M100 300H500 M300 100V500"/></g>
+<g fill="none" stroke="#ab5145" stroke-width="3" stroke-dasharray="7 6"><path d="M100 100L500 500 M100 500L500 100 M100 300L300 100 M500 300L300 500"/></g>
+</svg>
+</div>
+<div class="strip">明行走官道。暗行可走官道或暗道。暗道连接四角与洛阳、酒楼与镖局、校场与听雨楼。每人一件行囊。办事比对应能力，最高并列落空。护送者与目标同地，伏兵武须超过护送值才可掷骰。d8 严格大于先手武才截中。</div>
+<div class="row"><b>轮次</b><span id="rounds"></span></div>
+<table><thead><tr><th>门派</th><th>举荐 0～2</th><th>第一届票数</th><th>第二届票数</th><th>第三届票数</th><th>总分</th></tr></thead><tbody id="track"></tbody></table>
+<p class="muted">首家顺时针轮换。每届投票后清空举荐。先比总分，再比盟主次数、办成大事次数。</p>
+</section>
+<div id="factions"></div>
+<section id="wishes"><h2>掌门心愿</h2><p>每派秘密选一张，逐项打勾。每项 1 分。裁下后保留在本人手中。</p><div class="grid" id="secret"></div></section>
+<section id="cards"><h2>天下武学</h2><p>八本洗匀，剑冢与藏经阁各放一本明牌。开馆后放在馆址。每派每轮每本只能发动一次。</p><div class="grid" id="manuals"></div><h2 style="margin-top:22px">门派标记</h2><div id="marks" class="tokens"></div></section>
+<section><h2>锦囊</h2><p>每派暗持两张，每轮最多盖放一张。轮末弃掉打出牌，补至两张。牌库耗尽时洗弃牌。</p><div class="grid" id="schemes"></div></section>
+<section id="orders"><h2>暗选单</h2><p>每人一张。明行去向先单独公开，其余内容等全员锁定后再揭开。纸笔试玩可复印，或用铅笔反复填写。</p><div class="grid" id="slips"></div></section>
+</main>
+<script>
+const byId=id=>document.getElementById(id)
+byId('dice').onclick=()=>{byId('roll').textContent='骰点 '+(1+Math.floor(Math.random()*8))}
+
+const sites=[
+['北境','雁门关','望','交银赈济，得举荐，可邀护送者同得'],
+['北境','镖局','武','空手取镖银'],
+['北境','剑冢','武','空手取秘籍'],
+['中原','酒楼','望','交银设宴，得举荐，可邀护送者同得'],
+['中原','洛阳','谋','交密函得举荐，目标在场则看一张锦囊'],
+['中原','校场','武','两派参赛才可夺擂，得举荐'],
+['江南','藏经阁','谋','空手取秘籍'],
+['江南','听雨楼','谋','交银买密函，点名一派，下轮追问'],
+['江南','渡口','望','空手取船钱']]
+const factions=[
+['丐帮','#855518','镖局、酒楼','乔峰 黄蓉 鲁有脚','酒楼放分舵。带银比望设舵。暗行可在分舵间借道。外派借道每轮得一份举荐。','明行也能借道','外派借道后，终点的空手同伴可领银，每轮一次','新开一舵|同时有三舵|三地各有一舵|外派借道|两家外派借道|本派借道后办成大事','侠行天下','掌门取银|掌门赈济|掌门设宴|护送外派办成大事|外派护送本派办成大事|两家外派普通票','借路行商','跨派交易|与两家交易|本派借道|借道后取得秘籍|本派开馆|外派学成本门武学','护送外派成功得举荐|争银用谋，并列优先|空手免费设舵'],
+['华山','#52618f','校场、剑冢','令狐冲 岳不群 宁中则','校场放剑坛。带银比谋立坛。开馆免费立坛。可开两馆、学两门。来客可从剑坛学华山任一门武学。','剑坛开馆可用谋','学过华山武学的门派可与剑坛上的华山侠客隔地交接','开馆|同时有两馆|两馆分居不同地区|外派学成|两家外派学成|远程授艺','以剑会友','掌门夺擂|掌门取经|掌门开馆|学成外派武学|与该馆主交易|获该馆主普通票','剑出两途','剑冢取经|藏经阁取经|持有过三本不同秘籍|开馆前用过秘籍|两人分别使用不同武学|以外派武学办成大事','开馆争先＋1|藏经阁取经＋2|护送用望＋1'],
+['武当','#31695a','藏经阁、洛阳','俞莲舟 张松溪 宋远桥','初始三家外派各一帖。每轮可补发一帖。议事时接一份请援，或主动护送持帖外派。成功双方各得举荐。护送可用望。','护送可用谋','每轮可接两份请援','护送外派成功|请援成功|两地请援成功|两家请援成功|挡下一次追截|护送外派开馆或学艺','太平之约','护送外派取银|护送外派取经|护送外派设宴或赈济|被护送者投普通票|本派开馆|外派学成武当武学','以柔克刚','掌门护送本派|掌门护送外派|外派护送掌门|被截后追问|交函洛阳|当上盟主','护送＋2|买密函争先＋2且免截|设宴邀同地外派共得举荐'],
+['日月神教','#9b3830','听雨楼、渡口','东方不败 向问天 任盈盈','听雨楼放暗桩。带银比谋设桩。每桩暗盯一人。暗行者可在两桩间走动埋伏，点中盯梢对象追截＋1。目标办成事可追问。','目标被他派截中也能追问','暗行者可从任一暗桩的官道邻地直达另一暗桩埋伏','新设暗桩|同时三桩|追问被盯者|截中一次|截中两派|用截来物品办成大事','夺宝','掌门截中|夺银|夺秘籍|以夺得秘籍开馆|外派学成神教武学|两地截中','笑里藏刀','交易|用交易所得办成大事|护送交易对象|截中交易对象|被截者后来投普通票|当上盟主','追截＋2|点两名埋伏对象|交换行囊后双方均办成大事，各得举荐']]
+const manuals=['九阴真经|谋代武或望争银','太极拳|护送值改用望＋1','独孤九剑|埋伏点两人，按顺序选第一个合资格者','打狗棒法|设宴或赈济用武代望','易筋经|无视伤势，未受伤则护送＋1','乾坤大挪移|开馆用谋争先','吸星大法|追截门槛−1','踏雪无痕|明行可公开走一条暗道']
+const schemes=['借刀|有外派争同一名额时争先＋1','先声|明行者争先＋1','后手|暗行者争先＋1','引路|办事用谋代望','侠名|办事用望代谋','开山|开馆争先＋2','隔岸观火|只赶路，同地有人掷追截骰时得举荐','金蝉脱壳|被追截时门槛＋2','围魏救赵|护送＋2','轻装急行|追截骰＋1','弃车保帅|本轮免于追截造成的伤势','天罗地网|护送改用谋','顺手牵羊|截中后得举荐','暗渡陈仓|暗行只赶路可走两段官道','师出有名|拜师成功自己也得举荐','以退为进|争先失利，同地有人办成大事时得举荐']
+const checks=s=>'<div class="checks">'+s.split('|').map((c,i)=>'<label><input type="checkbox">'+(i+1)+' '+c+'</label>').join('')+'</div>'
+const card=(name,body)=>'<div class="card"><h3>'+name+'</h3>'+body+'</div>'
+const list=(id,items)=>byId(id).innerHTML=items.map(x=>card(...x.split('|'))).join('')
+list('manuals',manuals);list('schemes',schemes)
+byId('board').insertAdjacentHTML('beforeend',sites.map(([area,name,stat,action])=>'<div class="site"><small>'+area+'</small>　<b>'+name+'</b>　<span class="red">'+stat+'</span><p>'+action+'</p><textarea placeholder="侠客、物品、设施" aria-label="'+name+'"></textarea></div>').join(''))
+byId('rounds').innerHTML=Array.from({length:9},(_,i)=>'<label><input type="radio" name="round">'+(i+1)+'</label>').join('')
+const fields=names=>names.map(name=>'<tr>'+name.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')
+for(const [f,color,start,people,play,level2,level4,publicGoals,w1,c1,w2,c2,skills] of factions){
+ const names=people.split(' ')
+ const peopleTable=fields(names.map((name,i)=>[name,['533','353','335'][i],skills.split('|')[i],'<input type="checkbox" aria-label="'+name+'已用本事">']))
+ byId('track').insertAdjacentHTML('beforeend','<tr><td>'+f+'</td>'+'<td><input></td>'.repeat(5)+'</tr>')
+ byId('factions').insertAdjacentHTML('beforeend','<section class="faction" style="--color:'+color+'"><header><h2>'+f+'</h2><span>起点 '+start+'</span></header><p>'+play+'</p><table><thead><tr><th>侠客</th><th>武谋望</th><th>本事</th><th>已用</th></tr></thead>'+peopleTable+'</table><div class="strip">两项功绩 · '+level2+'<br>四项功绩 · '+level4+'</div><h3>公开功绩</h3>'+checks(publicGoals)+'<p>掌门与出场者</p><input><p>学艺与大事记录</p><textarea rows="3"></textarea></section>')
+ byId('secret').insertAdjacentHTML('beforeend',card(f+' · '+w1,checks(c1))+card(f+' · '+w2,checks(c2)))
+ const labels=['明行者、目的地','明行动作、目标、武学','暗行者、路线与目的地','暗行动作、目标、武学','锦囊、本事与其他声明','本轮追问或交易']
+ if(f==='日月神教')labels.push('盯梢对象与桩位')
+ byId('slips').insertAdjacentHTML('beforeend',card(f,labels.map(k=>'<p>'+k+'<input></p>').join('')))
+}
+const pieces=[...factions.flatMap(f=>f[3].split(' ')),...['分舵','剑坛','护帖','暗桩'].flatMap(x=>[x,x,x]),...factions.flatMap(f=>[f[0]+'馆',f[0]+'举荐',f[0]+'举荐']),'华山二馆','题字','首家','盟主',...Array(12).fill('银'),...Array(8).fill('密函'),...Array(8).fill('受伤')]
+byId('marks').innerHTML=pieces.map(x=>'<div class="token">'+x+'</div>').join('')
+</script>
+</html>
