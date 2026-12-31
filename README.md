@@ -8,4 +8,4 @@
 
 ## 协作
 
-从最新的 `main` 创建功能分支，提交后在 GitHub 向 `main` 发起 Pull Request。改动玩法时同步更新规则，并在 PR 中写明如何复现和验证。
+每次修改建议单独写在 `docs/proposals/YYYY-MM-DD-作者-主题.md`。先复制[建议模板](docs/proposals/TEMPLATE.md)，再按[协作指南](CONTRIBUTING.md)创建独立 worktree、提交分支并发起 Pull Request。评审通过后再更新正式规则。
