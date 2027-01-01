@@ -30,6 +30,19 @@ export function decision(v,ids,mode){
   const p=v.players[v.me], alone=v.players.filter(q=>q.active).length===1
   const result=margin<0?'还差 '+(-margin)+' 点':margin?'超出 '+margin+' 点':'刚好达标'
   const info=[]
+  const has=k=>v.bag.some(c=>ids.includes(c.id)&&c.key===k)
+  if(has('mirror'))info.push(alone?'独守无处借力':'恰一名队友出牌才借力，至多 8 点')
+  if(has('shelter'))info.push(p.guard-mode.spend>=3?'败则耗 3 护体保全队余牌':'旧护体不足，无法护队')
+  if(has('late'))info.push(v.players.some(q=>!q.active)?'通关可领镖赏':'尚无人撤，不能接镖')
+  if(last&&['echo','scraps','ferry','oriole','pair','open'].some(has))info.push('已到末波，无法接续或撤退')
+  if(!last){
+    if(has('open')&&v.fight.wave===1)info.push('只有你出牌才得追风索')
+    if(has('pair'))info.push('恰有一人跟出，双方得回燕镖')
+    if(has('echo'))info.push(v.bag.some(c=>ids.includes(c.id)&&isArt(c))?'下波再用同出武功':'还需同出一门武功')
+    if(has('ferry'))info.push(mode.partner==null?'未选搭档，同渡无效':'与搭档分头去留才触发')
+    if(has('oriole'))info.push('留下截独退者至多 2 银')
+    if(has('scraps'))info.push('有人撤而你留，得游龙杖')
+  }
   if(ids.length||mode.spend)info.push('比平招 '+(delta>0?'＋':'')+delta)
   if(bonus)info.push(v.fight.enemy.pattern+' ＋'+bonus)
   if(rescue)info.push('护法救场 −3 护体')

@@ -18,7 +18,7 @@ export const schools = [
  ['同心','猜谁愿意一起出手','回风剑','＋4，暗选的搭档出牌时再加 3','同心结','＋3，暗选的搭档出牌且获胜，得 1 点声望'],
  ['夺先','抢独功，亮出野心再决定去留','孤月斩','＋4，无队友出牌时再加 5','夺宝令','＋3，紧接着独退且有人留，额外得 3 银']
 ].map(([style,goal,art,artText,scheme,schemeText],i)=>({style,goal,art,artText,scheme,schemeText,attr:i%3}))
-export const common=[['开路烟','＋4，首波再加 2'],['追风索','＋4，第二波起再加 2'],['双飞针','＋3，同出另一张牌再加 3']]
+export const common=[['开路烟','＋4，首波只有你出牌且胜，下波得临时追风索'],['追风索','＋4，已有队友撤出时接镖，本场通关得人脉，不叠加'],['双飞针','＋3，恰好两人出牌且胜，两人下波各得临时回燕镖，每波限一次']]
 export const studyRounds=[0,2,4]
 export const paths=[
  [['金钟','只打舍身符'],['无相','空手消耗护体'],['断后','留下且有人撤出']],
@@ -48,7 +48,7 @@ export function resolveStyle(p,cards,{wave,size=4,left,helpers,spend=0,hold=fals
   const has=k=>cards.some(c=>c.key===k)
   const art=has('art'), scheme=has('scheme'), trick=cards.some(c=>!isArt(c))
   let power=cards.length?0:1
-  for(const {key} of cards) power+=({scout:2,escape:2,duel:3,art:4,scheme:3,open:wave===1?6:4,late:wave>1?6:4,pair:cards.length===2?6:3,secret:4,seal:3,finish:3,solo:2,crowd:3,salvage:3,stay:3,purse:2})[key]
+  for(const {key} of cards) power+=({scout:2,escape:2,duel:3,art:4,scheme:3,open:4,late:4,pair:3,shelter:2,mirror:1,echo:2,scraps:2,ferry:2,oriole:2,secret:4,seal:3,finish:3,solo:2,crowd:3,salvage:3,stay:3,purse:2})[key]
   const s=p.sect
   const seal=has('seal')
   if(s===0)power+=spend
@@ -137,3 +137,14 @@ export const tactics=[
  ['归鞘符','＋2，胜后立即真撤，收回未打出的非临时入场牌。','escape'],
  ['孤城帖','＋3，胜后有人撤且只剩你，获得一张临时本门武功。','duel']
 ]
+
+// One school-specific alternative in the existing tactic slot.
+export const signatures=[
+ ['众生伞','＋2，若战败，自动耗 3 旧护体，全队带回普通余牌。护体不足无效','shelter'],
+ ['借力打力','＋1，恰有一名队友出牌，再借其出力，最多借 8 点','mirror'],
+ ['剑影留痕','＋2，同出武功且胜，下波再得一张该武功的临时牌','echo'],
+ ['拾荒杖法','＋2，若有人撤而你留下，下波得临时游龙杖，已撤者越多越强','scraps'],
+ ['同渡','＋2，与暗选搭档一走一留，走者保一张普通余牌，留者得临时第二武功','ferry'],
+ ['黄雀在后','＋2，你留下且恰有一人真撤，从他分到的池银中截取至多 2 银','oriole']
+]
+export const tacticOptions=sect=>[...tactics,signatures[sect]]

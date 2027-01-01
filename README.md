@@ -6,6 +6,8 @@
 
 ## 从这里开始
 
+- [六派奇招](docs/proposals/2027-01-02-codex-signature-cards.md)和[战斗模拟](docs/proposals/2027-01-02-codex-playtest.md)记录最新试玩内容。
+
 - [联招、精进与随身宝藏](docs/proposals/2027-01-01-codex-martial-builds.md)已加入独立试玩版。
 
 - [临场指引与战术牌](docs/proposals/2027-01-01-codex-field-guide.md)解释出招和去留时机。

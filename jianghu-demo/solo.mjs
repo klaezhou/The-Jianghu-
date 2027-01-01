@@ -1,6 +1,7 @@
+import {forecast} from './decision.mjs'
 import {links} from './builds.mjs'
 import {act,join,required,view} from './game.mjs'
-import {schools,common,encounters} from './content.mjs'
+import {schools,common,encounters,isArt} from './content.mjs'
 
 const pick=list=>list[Math.floor(Math.random()*list.length)]
 function sample(list,n){
@@ -24,7 +25,7 @@ function decide(v){
       return {sect:pick(schools.map((_,i)=>i).filter(i=>!v.players.some(q=>q.sect===i)))}
     case 'supply': {
       const loan=p.silver<4?Math.min(3,10-v.debt):0
-      return {form:pick([0,1]),tactic:pick([0,1,2]),op:loan?'借款':'跳过',amount:loan,focus:Math.floor(Math.random()*common.length),
+      return {form:pick([0,1]),tactic:pick([0,1,2,3,3]),op:loan?'借款':'跳过',amount:loan,focus:Math.floor(Math.random()*common.length),
         training:pick([0,1,2].filter(i=>p.training[i]<2))}
     }
     case 'pack': {
@@ -39,12 +40,27 @@ function decide(v){
       const follow=links.find(l=>(l.sect===null||l.sect===p.sect)&&l.previous.every(k=>p.previous.includes(k))&&l.now.every(k=>v.bag.some(c=>c.key===k)))
       if(follow&&Math.random()<.8)ids.splice(0,ids.length,...follow.now.map(k=>v.bag.find(c=>c.key===k).id))
       const partners=v.players.map((_,i)=>i).filter(i=>i!==v.me&&v.players[i].active)
-      return {ids,spend:last?p.guard||p.blades:0,partner:p.sect===4?pick(partners):null}
+      // Use timing-sensitive tricks while there is still a retreat or another wave.
+      const setup=v.bag.find(c=>['oriole','ferry','scraps','open','pair'].includes(c.key))
+      const echo=v.bag.find(c=>c.key==='echo'), weapon=v.bag.find(isArt)
+      if(!last&&!follow&&partners.length&&Math.random()<.75){
+        if(echo&&weapon)ids.splice(0,ids.length,echo.id,weapon.id)
+        else if(setup)ids.splice(0,ids.length,setup.id)
+      }
+      const mode={spend:last?p.guard||p.blades:0,partner:p.sect===4?pick(partners)??null:null}
+      if(last&&ids.length===2&&!follow&&Math.random()<.65){
+        const one=ids.find(id=>forecast(v,[id],mode).margin>=0)
+        if(one)return {ids:[one],...mode}
+      }
+      return {ids,...mode}
     }
     case 'retreat': {
       const alone=v.players.filter(q=>q.active).length===1
       const risk=[.14,.23,.27,.39,.19,.46][p.sect]
-      const leave=Math.random()<risk+(v.contract?-.22:0)+(v.bag.length?0:.25)+(f.items.length>1?.15:0)
+      const ambush=v.report.played.find(q=>q.cards.some(c=>c.key==='oriole'))
+      const mine=v.report.played.find(q=>q.name===p.name)
+      const waiting=mine.cards.some(c=>c.key==='scraps'||c.key==='oriole')
+      const leave=Math.random()<risk-(waiting?.26:0)-(ambush&&ambush!==mine?.18:0)+(v.contract?-.22:0)+(v.bag.length?0:.25)+(f.items.length>1?.15:0)
       return {leave,feint:!leave&&v.bait&&p.silver>0&&Math.random()<.5,bet:leave&&!alone&&p.sect===5?Math.min(2,p.silver):0}
     }
     case 'event':return {option:Number(p.silver>=encounters[v.event][6]&&Math.random()<.7)}

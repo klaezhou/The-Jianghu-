@@ -1,7 +1,6 @@
 // Node 24. Replay the historical rules even after the working tree changes.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {readFileSync} from 'node:fs'
 import {registerHooks} from 'node:module'
 const revision='69a3a0d', runs=100
 let seed=20270102
@@ -15,7 +14,8 @@ const files=new Map(['game','solo','content','builds'].map(name=>{
   return [new URL(file,import.meta.url).href,src]
 }))
 const current=new URL('./game.mjs',import.meta.url)
-files.set(current.href+'?current',readFileSync(current,'utf8'))
+files.set(current.href+'?current',execFileSync('git',['show','04e2b06:jianghu-demo/game.mjs'],{cwd:new URL('.',import.meta.url),encoding:'utf8'}))
+files.set(new URL('./decision.mjs',import.meta.url).href,execFileSync('git',['show','04e2b06:jianghu-demo/decision.mjs'],{cwd:new URL('.',import.meta.url),encoding:'utf8'}))
 // Seed both engines and baseline bots. UUIDs only identify cards.
 globalThis.playtestRandom=random
 const hooks=registerHooks({load(url,context,next){

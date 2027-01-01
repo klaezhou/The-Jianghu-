@@ -4,7 +4,7 @@ import {links,moveName,relicText} from './builds.mjs'
 import {lesson,preview as explainMove} from './guide.mjs'
 import {art,face,rival} from './art.mjs'
 import {mountPractice} from './practice.mjs'
-import {ages,stats,sects,schools,tactics,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,resolveStyle,disciplines,goals,patternText} from './content.mjs'
+import {ages,stats,sects,schools,tactics,tacticOptions,signatures,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,resolveStyle,disciplines,goals,patternText} from './content.mjs'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const roomCode=new URL(location.href).searchParams.get('room') || ''
@@ -40,9 +40,9 @@ function landing() {
   $('room').textContent=''
   $('game').innerHTML=`<div class="landing"><div>
     <p class="muted">单人试局 · 2～4 人联机 · 七轮</p>
-    <h1>六派十八路</h1><div class="fan" aria-hidden="true">${[0,2,5].map((i,j)=>face({type:j===1?'武功':'锦囊',key:j===1?'secret':'seal',source:sects[i],name:variants[i][j===1?0:2],text:variants[i][j===1?1:3]})).join('')}</div>
+    <h1>六派十八路</h1><div class="fan" aria-hidden="true">${[1,5,4].map(i=>tacticFace(signatures[i])).join('')}</div>
     <p>给自己取个江湖名，拜入一派。一起打赢第一波，然后暗中选去留。只有你走，满桌宝物都归你。</p>
-    <p class="muted">试试连续两波接招，21 岁精进武功。拿到宝藏后，下一地就能装备。</p>
+    <p class="muted">试试日月的「黄雀在后」。你亮出这张牌后，还有谁敢独自带钱走？</p>
   </div><form class="panel" id="entry"><h2>进入江湖</h2>
     <label for="name">江湖名</label><input id="name" required maxlength="12" placeholder="单人可留空，默认无名侠客">
     <label for="size">试局人数</label><select id="size"><option value="2">双人对阵 · 1 名陪练</option><option value="3">三人角逐 · 2 名陪练</option><option value="4">四人争盟 · 3 名陪练</option></select>
@@ -99,7 +99,7 @@ function choose() {
     return `<label class="choice school s${i}"><input type="radio" name="sect" value="${i}" ${owner?'disabled':''}>
       ${art([2,4,0,6,3,8][i])}<small>${h.style} · ${stats[h.attr]} 5</small><b>${sects[i]}</b><p>${h.goal}</p><small>${disciplines[i]}</small>
       <small>武功 · ${h.art} ${h.artText}</small><small>锦囊 · ${h.scheme} ${h.schemeText}</small>
-      <small class="task">师门 · ${goals[i]}</small>${owner?'<span class="tag">已收 '+esc(owner.name)+'</span>':''}</label>`
+      <small>奇招 · ${signatures[i][0]}　${signatures[i][1]}</small><small class="task">师门 · ${goals[i]}</small>${owner?'<span class="tag">已收 '+esc(owner.name)+'</span>':''}</label>`
   }).join('')
   return title('十八岁 · 初入江湖',esc(me().name)+'，拜入哪一派？')+'<p>'+(state.solo?'你先选，陪练会自动拜入其他门派。':'每派只收一人，确认后锁定。')+'每轮首次完成师门目标得 2 声望。擅长属性为 5，其余为 4。</p><div class="grid schools">'+list+'</div><div class="actions">'+sendButton('拜师入门')+'</div>'
 }
@@ -120,16 +120,25 @@ function teaching(){
   return `<section class="teaching"><div class="line"><b>${sects[p.sect]} · ${resource(p)}</b><span>${p.completed?'✓ 本轮已得 2 声望':'每轮一次 · 2 声望'}</span></div><p>${lesson(p)}</p></section>`
 }
 function tacticFace([name,text,key]){
-  return face({name,text,key,type:'锦囊',source:'战术'})
+  const school=signatures.findIndex(t=>t[2]===key)
+  return face({name,text,key,type:'锦囊',source:sects[school]||'战术'})
 }
+const tacticsHint=[
+ '愿意把护体留给全队吗？有 3 点旧护体，败了也能撑伞救牌。',
+ '猜准只有一人出招的那一波。高手越肯出力，借来的招越强。',
+ '把剑和剑影一起打出去。若准备立刻撤，剑影就白费了。',
+ '让别人先拿走眼前的奖励。人走得越多，下一杖越重。',
+ '选一个和你打算不同的人。一人拿钱退场，一人拿武功继续。',
+ '先把黄雀亮在桌上。别人怕你截银，或许反倒没人敢跟你撤。'
+]
 function supply() {
   return title('第一阶段','钱庄与补给')+mastery(me(),state.round)+teaching()+`<p>领四张本门牌，再自选一张江湖锦囊，再选一张战术牌。现银 ${me().silver}，存款 ${state.bank}，欠款 ${state.debt}。</p>
     <small>每轮办一次。黑市只收现银。借款上限 10 银，终局现银和存款抵债后，每欠 1 银扣 1 分。</small>
     <div class="grid"><div><label for="op">钱庄</label><select id="op">${options(['跳过','存入','取出','借款','还款'])}</select></div>
     <div><label for="amount">金额</label><input id="amount" type="number" min="0" max="999" value="0" disabled></div></div>
     <h3>江湖锦囊 · 自选一张</h3><div class="deck pick">${common.map(([name,text],i)=>`<label class="tile"><input type="radio" name="focus" value="${i}" ${i===0?'checked':''}>${face({type:'锦囊',source:'江湖',key:commonKeys[i],name,text})}</label>`).join('')}</div>
-    <h3>战术牌 · 三选一</h3><p class="muted">和普通锦囊一样，要带进地点才能使用。只有听风令在手中就生效。</p>
-    <div class="deck plans">${tactics.map((t,i)=>`<label class="tile"><input type="radio" name="tactic" value="${i}" ${i===0?'checked':''}>${tacticFace(t)}</label>`).join('')}</div>
+    <h3>战术牌 · 四选一</h3><p class="muted"><b>${signatures[me().sect][0]}</b>　${tacticsHint[me().sect]}</p>
+    <div class="deck plans">${tacticOptions(me().sect).map((t,i)=>`<label class="tile"><input type="radio" name="tactic" value="${i}" ${i===3?'checked':''}>${tacticFace(t)}</label>`).join('')}</div>
     ${studyPanel()}
     <div class="actions">${sendButton('确认补给')}</div>`
 }
@@ -223,6 +232,12 @@ function battle() {
       body+=controls(true)+'<details class="reason"><summary>看招式详解</summary><div class="explain" id="explain"></div></details>'
     } else if(state.phase==='retreat') {
       if(ready)body+='<div class="forecast">当前池中有 '+f.silver+' 银、'+f.items.length+' 件物品。'+(n===1?'只有你在场，现在走可全拿，但不算独退。':state.players.length===2?'两人都撤时，每人分 '+Math.floor(f.silver/2)+' 银，物品散失。':'若恰好两人撤且有人继续，每人先分 '+Math.floor(f.silver/2)+' 银。')+'</div>'
+      for(const line of state.report.played){
+        const used=k=>line.cards.some(c=>c.key===k)
+        if(used('oriole'))body+='<div class="oath">黄雀在后 · 若'+esc(line.name)+'留下且只有一人真撤，截取独退者至多 2 银。先结算假退。</div>'
+        if(used('ferry')&&line.partner!=null)body+='<div class="oath">同渡 · '+esc(line.name)+'和'+esc(state.players[line.partner].name)+'若一走一留，走者保一张普通余牌，留者得临时第二武功。</div>'
+        if(used('scraps'))body+='<div class="oath">拾荒杖法 · 有人撤而'+esc(line.name)+'留下，下波可用临时游龙杖。</div>'
+      }
       if(state.report.played.some(q=>q.cards.some(c=>c.key==='seal'&&c.source==='日月神教')))body+='<div class="oath">假退帖已亮 · 日月可花 1 银假退，拦下独退者的宝物和一半银元（向上取整）。</div>'
       body+='<div class="forecast"><b>下一波</b>　'+preview(f.next)+'</div>'
       const mine=state.report.played.find(q=>q.name===me().name)
@@ -339,9 +354,10 @@ function updateCount() {
     if($('hold'))$('hold').disabled=!cards.some(c=>c.key==='art')
     if(!last&&me().sect===1&&!state.bag.some(c=>c.key==='art'))extra.push('当前没有两仪剑。若出招前有气，回风掌获胜可以补剑。')
     $('explain').textContent=explainMove(me(),cards,mode,last,n)+' '+extra.join(' ')
+    const mirror=cards.some(c=>c.key==='mirror')
     const values=Array.from({length:n},(_,helpers)=>{
       const outcomes=mode.partner===null||!helpers?[false]:helpers===n-1?[true]:[false,true]
-      return outcomes.map(partnerPlayed=>resolveStyle(me(),cards,{...mode,size:state.players.length,wave:state.fight.wave,left,helpers,partnerPlayed}).power)
+      return outcomes.map(partnerPlayed=>resolveStyle(me(),cards,{...mode,size:state.players.length,wave:state.fight.wave,left,helpers,partnerPlayed}).power+(mirror&&helpers===1?8:0))
     }).flat()
     text+=' · 我的出力 '+Math.min(...values)+(Math.max(...values)>Math.min(...values)?'～'+Math.max(...values):'')+' 点'
   }
@@ -447,7 +463,7 @@ $('game').onclick=async e=>{
   } catch(e){msg(e.message)} finally {b.disabled=false;busy=false}
 }
 $('book').onclick=()=>{
-  $('catalog').innerHTML=buildBook()+schools.map((h,i)=>'<h3>'+sects[i]+'</h3><div class="deck">'+[h.art,h.scheme,variants[i][0],variants[i][2]].map((name,j)=>face({name,text:[h.artText,h.schemeText,variants[i][1],variants[i][3]][j],type:j%2?'锦囊':'武功',key:['art','scheme','secret','seal'][j],source:sects[i]})).join('')+'</div>').join('')+'<h3>江湖锦囊</h3><div class="deck">'+common.map(([name,text],i)=>face({name,text,key:commonKeys[i],source:'江湖',type:'锦囊'})).join('')+'</div>'
+  $('catalog').innerHTML='<h3>本门奇招 · 每派独有一张</h3><div class="deck">'+signatures.map(tacticFace).join('')+'</div>'+buildBook()+schools.map((h,i)=>'<h3>'+sects[i]+'</h3><div class="deck">'+[h.art,h.scheme,variants[i][0],variants[i][2]].map((name,j)=>face({name,text:[h.artText,h.schemeText,variants[i][1],variants[i][3]][j],type:j%2?'锦囊':'武功',key:['art','scheme','secret','seal'][j],source:sects[i]})).join('')+'</div>').join('')+'<h3>江湖锦囊</h3><div class="deck">'+common.map(([name,text],i)=>face({name,text,key:commonKeys[i],source:'江湖',type:'锦囊'})).join('')+'</div>'
   $('catalog').innerHTML+='<h3>战术牌</h3><div class="deck">'+tactics.map(tacticFace).join('')+'</div>'
   $('codex').showModal()
 }
