@@ -4,10 +4,10 @@
 
 ## 在这台 Mac 启动
 
-使用 Node.js 24.24.0，无需安装第三方依赖。在项目目录运行：
+使用 Node.js 24.24.0，无需安装第三方依赖。在当前工作树根目录运行：
 
 ```sh
-/Users/klae/.local/wulin-node/bin/node /Users/klae/Downloads/wulin/worktrees/jianghu-contest-demo/jianghu-demo/server.mjs
+/Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
 ```
 
 本机打开 http://127.0.0.1:3540/ 。在浏览器中创建房间后，邀请地址默认使用本机 en0 的 IPv4 地址。若电脑切换网络，刷新页面查看新地址。其他设备需要能访问这台 Mac 的 3540 端口。
@@ -28,7 +28,7 @@
 ## 验证
 
 ```sh
-/Users/klae/.local/wulin-node/bin/node /Users/klae/Downloads/wulin/worktrees/jianghu-contest-demo/jianghu-demo/smoke.mjs
+/Users/klae/.local/wulin-node/bin/node jianghu-demo/smoke.mjs
 ```
 
 测试用独立 HTTP 席位验证四、五、六人完整七轮、四十二个地点、七次黑市、计分和重开。另有战斗结算断言覆盖独退、多人撤出、全员撤出和失败清空。测试只在临时端口运行，不影响正在玩的房间。

@@ -1,11 +1,24 @@
-# The Jianghu · 武林
+# 武林 · 六派争盟
 
-四人武侠策略桌游。每派派出两名侠客，一人公开去向，一人暗中行动。四派在同一张地图上争夺秘籍、护送同伴、设伏截路，也可以开馆授艺，争取武林大会的举荐。
+4～6 名玩家在局域网里共同迎敌，秘密决定出牌和去留。七轮后，凭人脉、战利品、姻缘与角色加分争夺武林盟主。
 
-## 开发入口
+## 从这里开始
 
-[《江湖行》世界与规则](docs/jianghu-v4/世界与规则.md) 是当前设计稿。先做六轮江湖事和一届武林大会，验证地图上的走位、护送和埋伏。新试玩版的代码放在 `jianghu-demo/`。
+- [试玩规则、启动与测试](jianghu-demo/README.md)记录当前可玩版本。
+- [设计纪要](docs/proposals/2027-01-01-codex-jianghu-contest.md)记录玩法构想和最初的开放问题。
+- [交接评审](docs/proposals/2027-01-01-codex-contest-review.md)记录实际裁定、已知差异与待验证的问题。
+- [协作指南](CONTRIBUTING.md)说明分支、工作目录与评审流程。
 
-## 协作
+## 本机运行
 
-每次修改建议单独写在 `docs/proposals/YYYY-MM-DD-作者-主题.md`。先复制[建议模板](docs/proposals/TEMPLATE.md)，再按[协作指南](CONTRIBUTING.md)创建独立 worktree、提交分支并发起 Pull Request。评审通过后再更新正式规则。
+在当前工作树根目录执行以下命令，无需安装第三方依赖。启动前先确认 3540 端口未被占用，重启会清空内存中的房间。
+
+```sh
+/Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
+```
+
+打开 http://127.0.0.1:3540/ 创建房间。自动测试可独立运行，使用临时端口。
+
+```sh
+/Users/klae/.local/wulin-node/bin/node jianghu-demo/smoke.mjs
+```
