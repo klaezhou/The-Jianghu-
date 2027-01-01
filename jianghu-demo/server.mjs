@@ -10,6 +10,7 @@ const rooms=new Map()
 const files=new Map([
   ['/',['index.html','text/html']],
   ['/practice.mjs',['practice.mjs','text/javascript']],
+  ['/art.mjs',['art.mjs','text/javascript']],
   ['/app.mjs',['app.mjs','text/javascript']],
   ['/content.mjs',['content.mjs','text/javascript']],
   ['/style.css',['style.css','text/css']]
@@ -59,7 +60,7 @@ async function handle(req,res) {
     const g=body.code?rooms.get(body.code):newRoom()
     if(!g) throw Error('找不到房间，请核对房间号')
     const token=join(g,body.name)
-    if(!body.code&&body.solo===true)startSolo(g)
+    if(!body.code&&body.solo===true)startSolo(g,body.size)
     rooms.set(g.code,g)
     return send(res,{code:g.code,token})
   }
@@ -77,6 +78,6 @@ export const server=http.createServer((req,res)=>{
   handle(req,res).catch(e=>send(res,{error:e instanceof SyntaxError?'请求格式错误':e.message},400))
 })
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
-  const port=Number(process.env.PORT||3542)
+  const port=Number(process.env.PORT||3543)
   server.listen(port,'0.0.0.0',()=>console.log('六派争盟 http://localhost:'+port))
 }

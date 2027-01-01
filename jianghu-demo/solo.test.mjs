@@ -6,11 +6,11 @@ async function post(path,data){
   return r.json()
 }
 try {
- for(let sect=0;sect<6;sect++){
-  const seat=await post('join',{name:'青竹',solo:true})
+ for(const size of [2,3,4])for(let sect=0;sect<6;sect++){
+  const seat=await post('join',{name:'青竹',solo:true,size})
   let v=await post('state',seat)
   assert.equal(v.phase,'choose')
-  assert.ok(v.solo && v.players.length===4 && v.players.every(p=>p.sect===null))
+  assert.ok(v.solo && v.players.length===size && v.players.every(p=>p.sect===null))
   assert.ok((await post('join',{code:seat.code,name:'客人'})).error)
   let sites=0
   for(let k=0;k<220&&v.phase!=='end';k++){
@@ -18,12 +18,12 @@ try {
     assert.ok(v.players.slice(1).every(p=>!('bag' in p||'choice' in p||'token' in p)))
     if(v.phase==='result'){sites++;assert.ok(v.recap.length)}
     const ids=v.phase==='pack'?v.stock.slice(0,2).map(c=>c.id):v.phase==='fight'?v.bag.slice(0,1).map(c=>c.id):[]
-    v=await post('act',{...seat,step:v.step,sect,focus:0,op:'跳过',amount:0,training:v.round===4?1:0,ids,leave:true})
+    v=await post('act',{...seat,option:0,step:v.step,sect,focus:0,op:'跳过',amount:0,training:v.round===4?1:0,ids,leave:true})
     assert.ok(!v.error,v.error)
-    if(k===0)assert.equal(new Set(v.players.map(p=>p.sect)).size,4)
+    if(k===0)assert.equal(new Set(v.players.map(p=>p.sect)).size,size)
   }
   assert.equal(sites,21)
-  assert.equal(v.points.length,4)
+  assert.equal(v.points.length,size)
   v=await post('act',{...seat,step:v.step})
   assert.ok(v.phase==='choose'&&v.players.every(p=>p.sect===null)&&v.solo)
  }

@@ -1,5 +1,5 @@
 import {act,join,required,view} from './game.mjs'
-import {schools} from './content.mjs'
+import {schools,common,encounters} from './content.mjs'
 
 const pick=list=>list[Math.floor(Math.random()*list.length)]
 function sample(list,n){
@@ -7,11 +7,12 @@ function sample(list,n){
   while(pool.length&&result.length<n)result.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
   return result
 }
-export function startSolo(g){
+export function startSolo(g,size=4){
+  if(![2,3,4].includes(size))throw Error("请选择 2～4 人")
   g.solo=true
   for(const name of ['青竹','燕九','阿棠','长风']){
     if(!g.players.some(p=>p.name===name))join(g,name)
-    if(g.players.length===4)break
+    if(g.players.length===size)break
   }
   act(g,g.players[0],{step:g.step})
 }
@@ -22,7 +23,7 @@ function decide(v){
       return {sect:pick(schools.map((_,i)=>i).filter(i=>!v.players.some(q=>q.sect===i)))}
     case 'supply': {
       const loan=p.silver<4?Math.min(3,10-v.debt):0
-      return {op:loan?'借款':'跳过',amount:loan,focus:pick([0,1,2]),
+      return {op:loan?'借款':'跳过',amount:loan,focus:Math.floor(Math.random()*common.length),
         training:pick([0,1,2].filter(i=>p.training[i]<2))}
     }
     case 'pack': {
@@ -40,9 +41,10 @@ function decide(v){
     case 'retreat': {
       const alone=v.players.filter(q=>q.active).length===1
       const risk=[.14,.23,.27,.39,.19,.46][p.sect]
-      const leave=Math.random()<risk+(v.bag.length?0:.25)+(f.items.length>1?.15:0)
-      return {leave,bet:leave&&!alone&&p.sect===5?Math.min(2,p.silver):0}
+      const leave=Math.random()<risk+(v.contract?-.22:0)+(v.bag.length?0:.25)+(f.items.length>1?.15:0)
+      return {leave,feint:!leave&&v.bait&&p.silver>0&&Math.random()<.5,bet:leave&&!alone&&p.sect===5?Math.min(2,p.silver):0}
     }
+    case 'event':return {option:Number(p.silver>=encounters[v.event][6]&&Math.random()<.7)}
     case 'market': {
       let cash=p.silver
       const ids=[]

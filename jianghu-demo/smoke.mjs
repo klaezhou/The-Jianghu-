@@ -104,7 +104,7 @@ async function run(count) {
       assert.equal(v.me,i)
       assert.ok(v.players.every(p=>!('token' in p || 'choice' in p || 'stock' in p)))
       if(!v.players[i].required)continue
-      const d={}
+      const d={option:0}
       if(s.phase==='choose') d.sect=i
       if(s.phase==='supply') Object.assign(d,{focus:i%3,training:s.round===4?1:0,op:'借款',amount:v.debt<10?1:0})
       if(s.phase==='pack') {assert.ok(v.fight.enemy.item); d.ids=v.stock.slice(0,2).map(c=>c.id)}
@@ -134,7 +134,7 @@ async function run(count) {
   console.log(count+' 席 · 7 轮 · 21 地点 · 7 次黑市 · 结束及重开通过')
 }
 try {
-  for(const n of [4,5,6]) await run(n)
+  for(const n of [2,3,4]) await run(n)
 } finally {server.close()}
 // A wager and a cached card stay private until the retreat resolves.
 function wager(collide) {

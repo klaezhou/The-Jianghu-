@@ -109,3 +109,38 @@ main{padding-top:14px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .landing #solo{margin-top:12px;background:#205a4e;color:white}
 #room a{white-space:nowrap}
+
+/* 山水牌桌 */
+:root{--green:#17534a;--line:#d6c5a5;--paper:#fff9e9;--ink:#272e29;--muted:#655f50}
+body{min-height:100vh;background:#112f30 radial-gradient(ellipse at 51% 10%,#35605b,#132f31 72%) fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 800'%3E%3Ccircle cx='310' cy='220' r='143' fill='%23dbc593' opacity='.11'/%3E%3Cpath fill='%2392b3a1' opacity='.16' d='M0 330L134 175 180 243 215 217 270 298 380 189 426 260 460 238 550 387 725 266 768 337 884 171 936 261 968 241 1105 419 1290 180 1400 350V800H0Z'/%3E%3Cpath fill='%23062127' opacity='.5' d='M0 201L96 283 163 279 224 401 279 375 389 494 519 512 672 628 778 514 850 527 991 411 1058 446 1260 263 1310 300 1400 145V800H0Z'/%3E%3C/svg%3E") center bottom / cover}
+header{background:#0b2426eb;border-bottom:1px solid #aa9055}.brand{color:#f6e5bb}.seal{border:1px solid #e1b574;border-radius:3px}.bar{gap:10px}
+.panel,dialog{background:linear-gradient(108deg,#fffbed,#f5ecd6);border:1px solid #b99c67;border-radius:10px;box-shadow:0 12px 32px #00181938,inset 0 0 0 4px #fbf2de,inset 0 0 0 5px #dac9a5}
+button{border-radius:5px;box-shadow:0 2px 4px #24231915}button.alt{background:#fffaf0;border-color:#baab87}
+.landing{max-width:970px;margin:3vh auto 5vh;gap:64px;grid-template-columns:1.4fr 1fr}
+.landing>div{color:#fcf0d4;text-align:center}.landing .muted{color:#e8d7ac}.landing h1{font-size:clamp(34px,5vw,64px);letter-spacing:.12em;text-shadow:0 4px 15px #102c29}
+.landing p{font-size:15px;line-height:1.75}.landing .panel{margin:0;padding:26px}.landing h2{letter-spacing:.18em}
+.fan{display:flex;justify-content:center;margin:20px auto 24px;isolation:isolate}
+.fan .face{width:142px;flex:none;transform:rotate(-13deg) translate(18px,10px);box-shadow:0 8px 20px #00171966}
+.fan .face:nth-child(2){transform:translateY(-7px);z-index:1}
+.fan .face:last-child{transform:rotate(13deg) translate(-18px,10px)}
+.deck{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:13px;margin:16px 0}
+.tile{display:flex;position:relative;min-width:0;cursor:pointer;margin:0;font-weight:400}
+.tile input{position:absolute;opacity:0;width:1px;height:1px}
+.face{--hue:#205950;display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden;min-width:0;width:100%;border:2px solid var(--hue);box-shadow:inset 0 0 0 3px #fdf2da,inset 0 0 0 4px #c3ad78,0 4px 8px #453b251c;border-radius:9px;padding:10px 12px 14px;background:linear-gradient(#ebdfbd,#fff7df 72%);color:var(--hue);transition:transform .16s,box-shadow .16s}
+.face[data-kind="武功"]{--hue:#953e2d}.face[data-kind="宝藏"],.face[data-kind="公共秘籍"]{--hue:#80551d}.face[data-kind="姻缘"]{--hue:#923f60}.face[data-kind="人脉"]{--hue:#374e70}
+.cap{font-size:12px;display:flex;justify-content:space-between;align-items:center;width:100%;font-weight:600;gap:2px}.cap strong{background:var(--hue);color:#fff5d4;border-radius:50%;font-size:14px;padding:3px;min-width:29px;text-align:center}
+.inkart{display:block;height:78px;max-width:100%;margin:0 auto}
+.face b{font:700 21px/1.6 'Songti SC',serif;letter-spacing:.08em}
+.rule{font-size:13px;line-height:1.55;color:#3d392c;text-align:center;border-top:1px solid #c2aa7b;padding-top:6px;width:100%}
+.face em{font-style:normal;font-weight:700;margin-top:auto;padding-top:6px}
+.tile:hover .face{transform:translateY(-3px)}.tile:has(:checked) .face{transform:translateY(-5px);box-shadow:0 0 0 3px #e6aa37,0 8px 14px #392b2138,inset 0 0 0 4px #f9d887}
+.tile:has(:checked):after{content:"✓";position:absolute;top:28px;left:7px;background:#965124;color:white;padding:1px 7px;border-radius:50%}
+.tile:focus-within{outline:2px solid #a46924;outline-offset:4px}
+.school .inkart{height:64px;color:var(--sect)}.school{background:#fff9e9}.school:has(:checked){background:#f6e3ae}
+.enemy{overflow:auto;background:#183f3c;color:#fff2d4;border:1px solid #a5894d}.enemy small{color:#efd6a5}.enemy .inkart{float:left;margin-right:15px;color:#e2c798}
+.story{text-align:center;background:#eee2c4;padding:16px;border-radius:6px}.story .inkart{height:120px;color:#855032}
+.roads{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}.roads b{display:block;font:700 20px/1.6 'Songti SC',serif}.roads button:last-child{background:#893d2c}
+#codex{width:min(920px,96vw)}#codex form{position:sticky;top:-24px;z-index:2;background:var(--paper);padding:10px 0}
+#count{background:#f3e6c6;padding:9px 12px;border-radius:4px}.chips span{background:#fbf4df}.chips .now{background:#225a50;color:white}.member small{white-space:normal}
+@media(max-width:820px){.landing{grid-template-columns:1fr;gap:12px;margin-top:0}.landing h1{margin-bottom:0}.landing .panel{padding:18px}.landing>div p{margin:4px auto}.fan{margin:10px auto 16px}.fan .face{width:100px;padding:6px 9px}.fan .rule,.fan .cap{display:none}.fan .inkart{height:50px}.fan .face b{font-size:15px}.bar{gap:6px}button.quiet{padding:5px 8px}.deck{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.face{padding:9px 9px 12px}.face .inkart{height:58px}.face b{font-size:18px}.face .cap{font-size:11px}.roads button{padding:12px 6px}.brand{font-size:16px}.enemy .inkart{height:50px}.bar{padding:0 8px}#room a{white-space:normal}.actions{flex-wrap:wrap}.actions button{min-width:110px}}

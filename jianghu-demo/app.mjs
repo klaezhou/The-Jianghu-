@@ -1,5 +1,6 @@
+import {art,face} from './art.mjs'
 import {mountPractice} from './practice.mjs'
-import {ages,stats,sects,schools,sites,common,paths,pathText,studyRounds,resolveStyle,disciplines,goals,patternText} from './content.mjs'
+import {ages,stats,sects,schools,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,resolveStyle,disciplines,goals,patternText} from './content.mjs'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const roomCode=new URL(location.href).searchParams.get('room') || ''
@@ -34,13 +35,14 @@ function learned(p) {
 function landing() {
   $('room').textContent=''
   $('game').innerHTML=`<div class="landing"><div>
-    <p class="muted">单人试局 · 4～6 人联机 · 七轮</p>
-    <h1>六派十八路</h1>
+    <p class="muted">单人试局 · 2～4 人联机 · 七轮</p>
+    <h1>六派十八路</h1><div class="fan" aria-hidden="true">${[0,2,5].map((i,j)=>face({type:j===1?'武功':'锦囊',key:j===1?'secret':'seal',source:sects[i],name:variants[i][j===1?0:2],text:variants[i][j===1?1:3]})).join('')}</div>
     <p>给自己取个江湖名，拜入一派。一起打赢第一波，然后暗中选去留。只有你走，满桌宝物都归你。</p>
     <p class="muted">单人试局可完整体验七轮。只想比较招式？下方试招台随时可用。</p>
   </div><form class="panel" id="entry"><h2>进入江湖</h2>
     <label for="name">江湖名</label><input id="name" required maxlength="12" placeholder="单人可留空，默认无名侠客">
-    <button type="submit" id="solo" formnovalidate>单人开局 · 三名陪练</button>
+    <label for="size">试局人数</label><select id="size"><option value="2">双人对阵 · 1 名陪练</option><option value="3">三人角逐 · 2 名陪练</option><option value="4">四人争盟 · 3 名陪练</option></select>
+    <button type="submit" id="solo" formnovalidate>单人开局</button>
     <div class="or">多人联机</div>
     <label for="code">房间号</label><input id="code" inputmode="numeric" maxlength="6" placeholder="留空创建新房间" value="${esc(roomCode)}">
     <button id="enter" class="alt">创建房间</button></form></div><section class="panel lab" id="lab"></section>`
@@ -55,7 +57,7 @@ function landing() {
     try {
       const solo=e.submitter===$('solo')
       const name=$('name').value.trim()||(solo?'无名侠客':'')
-      auth=await request('/join',{name,solo,code:solo?'':$('code').value.trim()})
+      auth=await request('/join',{name,solo,size:Number($('size').value),code:solo?'':$('code').value.trim()})
       sessionStorage.setItem('seat:'+auth.code,auth.token)
       history.replaceState(null,'','/?room='+auth.code)
       await refresh()
@@ -68,7 +70,7 @@ function roster() {
     return `<div class="member"><div class="line"><b>${esc(p.name)}${i===state.me?' · 我':''}</b><small>${status}</small></div>
       ${p.sect===null?'':`<small>${sects[p.sect]} · ${p.silver} 银 · 声望 ${p.merit}${p.active&&p.charged?' · 有气':''}${p.active&&p.guard?' · 护体 '+p.guard:''}${p.blades?' · 剑意 '+p.blades:''}</small><small class="task">${learned(p)}</small><small class="task">${p.completed?'✓ 已完成':goals[p.sect]}</small>`}</div>`
   }).join('')
-  return '<div class="panel"><h3>同桌侠客　'+state.players.length+' / 6</h3>'+rows+'</div>'
+  return '<div class="panel"><h3>同桌侠客　'+state.players.length+' / 4</h3>'+rows+'</div>'
 }
 function playerPanel() {
   const h=school()
@@ -82,20 +84,20 @@ function playerPanel() {
 }
 function lobby() {
   return title('局域网房间','等朋友入席')+`<div class="info"><h2>房间号　${state.code}</h2>
-    <p>把链接发给同一局域网的朋友。满四人即可开局，最多六人。</p>
+    <p>把链接发给同一局域网的朋友。两人即可开局，最多四人。</p>
     <input id="invite" readonly value="${esc(state.inviteOrigin || location.origin)}/?room=${state.code}"></div>
     <div class="actions"><button class="alt" id="copy">复制邀请链接</button>
-    ${state.me===0?'<button data-act '+(state.players.length<4?'disabled':'')+'>开门收徒</button>':'<span>等待房主开局</span>'}</div>`
+    ${state.me===0?'<button data-act '+(state.players.length<2?'disabled':'')+'>开门收徒</button>':'<span>等待房主开局</span>'}</div>`
 }
 function choose() {
   const list=schools.map((h,i)=>{
     const owner=state.players.find(p=>p.sect===i)
     return `<label class="choice school s${i}"><input type="radio" name="sect" value="${i}" ${owner?'disabled':''}>
-      <small>${h.style} · ${stats[h.attr]} 5</small><b>${sects[i]}</b><p>${h.goal}</p><small>${disciplines[i]}</small>
+      ${art([2,4,0,6,3,8][i])}<small>${h.style} · ${stats[h.attr]} 5</small><b>${sects[i]}</b><p>${h.goal}</p><small>${disciplines[i]}</small>
       <small>武功 · ${h.art} ${h.artText}</small><small>锦囊 · ${h.scheme} ${h.schemeText}</small>
       <small class="task">师门 · ${goals[i]}</small>${owner?'<span class="tag">已收 '+esc(owner.name)+'</span>':''}</label>`
   }).join('')
-  return title('十八岁 · 初入江湖',esc(me().name)+'，拜入哪一派？')+'<p>'+(state.solo?'你先选，三名陪练会自动拜入其他门派。':'每派只收一人，确认后锁定。')+'每轮首次完成师门目标得 2 声望。擅长属性为 5，其余为 4。</p><div class="grid schools">'+list+'</div><div class="actions">'+sendButton('拜师入门')+'</div>'
+  return title('十八岁 · 初入江湖',esc(me().name)+'，拜入哪一派？')+'<p>'+(state.solo?'你先选，陪练会自动拜入其他门派。':'每派只收一人，确认后锁定。')+'每轮首次完成师门目标得 2 声望。擅长属性为 5，其余为 4。</p><div class="grid schools">'+list+'</div><div class="actions">'+sendButton('拜师入门')+'</div>'
 }
 function options(list) {return list.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')}
 function studyPanel() {
@@ -107,16 +109,15 @@ function studyPanel() {
     }).join('')}</div>`
 }
 function supply() {
-  return title('第一阶段','钱庄与补给')+`<p>领取两张${school().art}、两张${school().scheme}，另选两张同款江湖锦囊。现银 ${me().silver}，存款 ${state.bank}，欠款 ${state.debt}。</p>
+  return title('第一阶段','钱庄与补给')+`<p>领四张本门牌，再自选一张江湖锦囊，另赠一张不同的随机锦囊。现银 ${me().silver}，存款 ${state.bank}，欠款 ${state.debt}。</p>
     <div class="grid"><div><label for="op">钱庄</label><select id="op">${options(['跳过','存入','取出','借款','还款'])}</select></div>
     <div><label for="amount">金额</label><input id="amount" type="number" min="0" max="999" value="0" disabled></div></div>
-    <label for="focus">江湖锦囊 · 两张</label><select id="focus">${options(common.map(([n,t])=>n+' '+t))}</select>
+    <h3>江湖锦囊 · 自选一张</h3><div class="deck pick">${common.map(([name,text],i)=>`<label class="tile"><input type="radio" name="focus" value="${i}" ${i===0?'checked':''}>${face({type:'锦囊',source:'江湖',key:commonKeys[i],name,text})}</label>`).join('')}</div>
     ${studyPanel()}
     <div class="actions">${sendButton('确认补给')}</div>`
 }
 function cards(list,limit) {
-  return '<div class="grid">'+list.map(c=>`<label class="choice"><input type="checkbox" name="card" value="${c.id}" ${selected.includes(c.id)?'checked':''}>
-    <b>${c.name}</b><small>${cardText(c)}</small>${c.price?'<span class="tag">'+c.price+' 银</span>':''}</label>`).join('')+'</div>'+
+  return '<div class="deck">'+list.map(c=>`<label class="tile"><input type="checkbox" name="card" value="${c.id}" ${selected.includes(c.id)?'checked':''}>${face(c)}</label>`).join('')+'</div>'+
     '<p class="muted" id="count">已选 '+selected.length+' / '+limit+'</p>'
 }
 function report() {
@@ -159,7 +160,7 @@ function battle() {
   body+=`<div class="oath">${me().completed?'✓ 师门目标已成':`师门 ＋2 · ${goals[me().sect]}`}${me().charged?' · 已蓄气':''}${me().guard?' · 护体 '+me().guard:''}${me().blades?' · 剑意 '+me().blades:''}</div>`
   body+='<div class="known">'+paths[me().sect].map(([name],i)=>me().training[i]?'<small>'+name+' · '+pathText(me().sect,i,me().training[i])+'</small>':'').join('')+(me().recovered?'<small>本场已领取二重奖励</small>':'')+'</div>'
   if(['pack','fight'].includes(state.phase)) {
-    body+=`<div class="info"><b>${preview(enemy)}</b><p>${n} 人合计还差 ${gap} 点${stats[need.attr]}，每人空手也出 1 点平招。门派招式与破敌加成另计。</p></div>`
+    body+=`<div class="info enemy">${art(7)}<b>${preview(enemy)}</b><p>${n} 人合计还差 ${gap} 点${stats[need.attr]}，每人空手也出 1 点平招。门派招式与破敌加成另计。</p></div>`
   }
   if(state.phase!=='result')body+='<p>暂存区　<b>'+f.silver+' 银</b>　'+itemList(f.items)+'</p>'
   if(state.phase==='pack') {
@@ -167,12 +168,14 @@ function battle() {
     if(ready)body+=cards(state.stock,packLimit())+specialty()+'<div class="actions">'+sendButton('锁定入场牌')+'</div>'
   } else {
     if(state.phase==='fight'&&f.reveal)body+='<p class="forecast">'+esc(f.reveal)+'</p>'
+    if(state.contract&&me().active)body+='<div class="oath">押镖中 · 通关得人脉，撤退作废</div>'
     body+=report()
     if(state.phase==='fight'&&ready) {
       body+='<h3>本波出牌</h3><p>最多两张，招式自动补当前所需属性。</p>'+specialty()+cards(state.bag,2)+'<div class="actions">'+sendButton('确认出牌')+'</div>'
     } else if(state.phase==='retreat') {
+      if(state.report.played.some(q=>q.cards.some(c=>c.key==='seal'&&c.source==='日月神教')))body+='<div class="oath">假退帖已亮 · 日月可花 1 银假退，拦下独退者的宝物和一半银元（向上取整）。</div>'
       body+='<div class="forecast"><b>下一波</b>　'+preview(f.next)+'</div>'
-      if(ready)body+='<h3>撤出，还是继续？</h3><p>独退全拿。撞退只分整银，余银和物品留场。全撤则分完。末波出牌并通关另得 1 声望。</p>'+specialty()+'<div class="actions"><button data-act data-leave="yes" class="danger">现在撤出</button><button data-act data-leave="no">继续迎敌</button></div>'
+      if(ready)body+='<h3>撤出，还是继续？</h3><p>独退全拿。撞退只分整银，余银和物品留场。'+(state.players.length===2?'双退只分整银，余银和宝物散失。':'全撤则分完。')+'末波出牌并通关另得 1 声望。</p>'+specialty()+'<div class="actions"><button data-act data-leave="yes" class="danger">现在撤出</button><button data-act data-leave="no">继续迎敌</button>'+(state.bait&&n>1?'<button data-act data-leave="fake" '+(me().silver<1?'disabled':'')+'>假退留场 · 付 1 银</button>':'')+'</div>'
     } else if(state.phase==='result'&&ready) {
       body+='<div class="actions">'+sendButton(state.slot===2?'进入黑市':'下一地点')+'</div>'
     }
@@ -203,7 +206,12 @@ function phaseContent() {
   if(phase==='choose')return choose()
   if(phase==='supply')return supply()
   if(phase==='market') return title('第三阶段','地下黑市')+'<p>最多买两件，撞单时随机决定顺序。未买到不扣款。</p>'+cards(state.market,2)+'<div class="actions">'+sendButton('确认购买或跳过')+'</div>'
-  if(phase==='event')return title('第四阶段','个人事件')+'<p>'+esc(state.notice)+'</p><p>每人抽一张，所有人确认后公开执行。</p>'+sendButton('抽取事件')
+  if(phase==='event'){
+    const [name,story,a,x,b,y,cost,key]=encounters[state.event]
+    return title('第四阶段 · 个人奇遇',name)+`<div class="story">${art(state.event)}<p>${story}</p></div><p>${esc(state.notice)} · 现银 ${me().silver}</p>
+      <div class="roads"><button data-act data-option="0"><b>${a}</b>${x}</button>
+      <button data-act data-option="1" ${me().silver<cost?'disabled':''}><b>${b}</b>${key==='skill'&&state.round===6?'末轮折算为 2 声望':y}${me().silver<cost?' · 现银不足':''}</button></div><p class="muted">秘密选择，所有人选定后公开。</p>`
+  }
   return title('第四阶段','本轮事件揭晓')+'<div class="info">'+esc(state.notice)+'</div>'+sendButton(state.round===6?'进入盟主决选':'进入下一轮')
 }
 function render() {
@@ -248,7 +256,7 @@ function updateCount() {
     const n=state.players.length-left
     const values=Array.from({length:n},(_,helpers)=>{
       const outcomes=mode.partner===null||!helpers?[false]:helpers===n-1?[true]:[false,true]
-      return outcomes.map(partnerPlayed=>resolveStyle(me(),cards,{...mode,wave:state.fight.wave,left,helpers,partnerPlayed}).power)
+      return outcomes.map(partnerPlayed=>resolveStyle(me(),cards,{...mode,size:state.players.length,wave:state.fight.wave,left,helpers,partnerPlayed}).power)
     }).flat()
     text+=' · 我的出力 '+Math.min(...values)+(Math.max(...values)>Math.min(...values)?'～'+Math.max(...values):'')+' 点'
   }
@@ -278,6 +286,7 @@ $('game').onclick=async e=>{
   if(!b||busy)return
   if(!b.hasAttribute('data-act'))return
   const data={...auth,step:state.step}
+  if(state.phase==='event')data.option=Number(b.dataset.option)
   if(state.phase==='choose') {
     const h=document.querySelector('input[name=sect]:checked')
     if(!h)return msg('请先选择门派')
@@ -286,7 +295,7 @@ $('game').onclick=async e=>{
   if(state.phase==='supply') {
     data.op=$('op').selectedOptions[0].textContent
     data.amount=Number($('amount').value)
-    data.focus=Number($('focus').value)
+    data.focus=Number(document.querySelector('input[name=focus]:checked').value)
     if(studyRounds.includes(state.round)){
       const choice=document.querySelector('input[name=study]:checked')
       if(!choice)return msg('请选择本次修习的心法')
@@ -298,6 +307,7 @@ $('game').onclick=async e=>{
   if(state.phase==='fight')Object.assign(data,technique())
   if(state.phase==='retreat') {
     data.leave=b.dataset.leave==='yes'
+    data.feint=b.dataset.leave==='fake'
     data.bet=data.leave?Number($('bet')?.value||0):0
   }
   busy=true
@@ -307,6 +317,10 @@ $('game').onclick=async e=>{
     const s=await request('/act',data)
     if(s.revision>=state.revision){state=s;render()}
   } catch(e){msg(e.message)} finally {b.disabled=false;busy=false}
+}
+$('book').onclick=()=>{
+  $('catalog').innerHTML=schools.map((h,i)=>'<h3>'+sects[i]+'</h3><div class="deck">'+[h.art,h.scheme,variants[i][0],variants[i][2]].map((name,j)=>face({name,text:[h.artText,h.schemeText,variants[i][1],variants[i][3]][j],type:j%2?'锦囊':'武功',key:['art','scheme','secret','seal'][j],source:sects[i]})).join('')+'</div>').join('')+'<h3>江湖锦囊</h3><div class="deck">'+common.map(([name,text],i)=>face({name,text,key:commonKeys[i],source:'江湖',type:'锦囊'})).join('')+'</div>'
+  $('codex').showModal()
 }
 $('help').onclick=()=>$('guide').showModal()
 if(auth)refresh()
