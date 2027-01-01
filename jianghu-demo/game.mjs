@@ -1,5 +1,5 @@
 import {randomInt,randomUUID} from 'node:crypto'
-import {ages, heroes, sites, stats, sects, schools, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, personal} from './content.mjs'
+import {ages, heroes, sites, stats, sects, schools, paths, studyRounds, exitGift, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, personal} from './content.mjs'
 
 const pick = array => array.length ? array[randomInt(array.length)] : undefined
 const shuffle = array => {
@@ -27,7 +27,7 @@ function contact(g) {
 }
 function loot() { return Math.random()<.5 ? prize('宝藏',pick(treasures),4) : prize('公共秘籍',pick(books),5) }
 function player(name) {
-  return {name,token:randomUUID(),sect:null,training:[0,0],merit:0,completed:false,guard:0,blades:0,cache:null,mode:{},bet:0,charged:false,share:false,steal:false,stock:[],bag:[],items:[],silver:5,bank:0,debt:0,
+  return {name,token:randomUUID(),sect:null,training:[0,0,0],recovered:false,merit:0,completed:false,guard:0,blades:0,cache:null,mode:{},bet:0,charged:false,share:false,steal:false,stock:[],bag:[],items:[],silver:5,bank:0,debt:0,
     active:false,done:false,choice:null,notice:'',lastSeen:Date.now()}
 }
 export function create(code) {
@@ -44,7 +44,7 @@ export function join(g,name) {
   g.revision++
   return p.token
 }
-const studying=g=>[2,4].includes(g.round)
+const studying=g=>studyRounds.includes(g.round)
 const active = g => g.players.filter(p=>p.active)
 const note = (g,msg) => {
   g.log.unshift(msg)
@@ -76,7 +76,7 @@ function startRound(g) {
 }
 function supply(g,p,d) {
   check(Number.isInteger(d.focus)&&common[d.focus],'请选择江湖锦囊')
-  if(studying(g))check([0,1].includes(d.training),'请选择修习方向')
+  if(studying(g))check([0,1,2].includes(d.training)&&p.training[d.training]<2,'请选择修习方向')
   const amount=d.amount
   check(Number.isSafeInteger(amount) && amount>=0 && amount<=999,'金额须为 0～999 的整数')
   if (d.op==='存入') {
@@ -96,7 +96,7 @@ function supply(g,p,d) {
     p.debt-=amount
     p.silver-=amount
   } else check(d.op==='跳过' && amount===0)
-  if(studying(g))p.training[d.training]++
+  if(studying(g))p.choice=d.training
   for(let i=0;i<2;i++)p.stock.push(card('art',p.sect),card('scheme',p.sect),card('common',d.focus))
 }
 function enemy(g,wave) {
@@ -108,7 +108,7 @@ function startSite(g) {
   const [name,...stories]=sites[g.order[g.slot]]
   g.fight={name,story:pick(stories),wave:1,count:g.slot===2?3:2,silver:0,items:[],enemy:enemy(g,1),next:null}
   g.report=null
-  for(const p of g.players) Object.assign(p,{active:true,bag:[],notice:'',cache:null,charged:false,share:false,steal:false})
+  for(const p of g.players) Object.assign(p,{active:true,recovered:false,bag:[],notice:'',cache:null,charged:false,share:false,steal:false})
   stage(g,'pack')
 }
 function strength(g) {
@@ -143,7 +143,7 @@ function fight(g) {
       trick:cards.some(c=>c.key!=='art'),played:cards.length>0,helpers:helpers-Number(cards.length>0)})
     Object.assign(p,{guard:move.guard,blades:move.blades,charged:move.charged,share:move.share,steal:move.steal})
     const action=partner?'结伴 '+partner.name+(partnerPlayed?' · 应招':' · 落空'):p.mode.hold?'守阴':p.mode.spend?(p.sect===0?'护体':'剑意')+' −'+p.mode.spend:''
-    return {name:p.name,cards,action,income:move.income,earned:!!earned,power:move.power,bond:move.bond}
+    return {name:p.name,cards,action,effect:move.effect,recover:move.recover,income:move.income,earned:!!earned,power:move.power,bond:move.bond}
   })
   const bonus=enemyBonus(e.pattern,helpers,group.length)
   totals[e.need[0].attr]+=bonus
@@ -159,6 +159,13 @@ function fight(g) {
     return
   }
   group.forEach((p,i)=>{
+    const line=played[i]
+    if(line.recover) {
+      p.recovered=true
+      if(line.cards.length)p.stock.push(line.cards[0])
+      else p.silver++
+      line.effect+=line.cards.length?' · 回收'+line.cards[0].name:' · 得 1 银'
+    }
     if(played[i].income){p.silver+=played[i].income; note(g,p.name+' 守阴得 2 银')}
     awardMission(g,p,played[i].earned)
     const gain=Number(played[i].bond)+Number(f.wave===f.count&&played[i].cards.length>0)
@@ -202,6 +209,14 @@ function payout(g,group,finish,cleared=finish) {
 }
 function retreat(g) {
   const leaving=active(g).filter(p=>p.choice)
+  const gifts=[]
+  for(const p of active(g)){
+    const gift=exitGift(p,{stay:!p.choice,leave:p.choice,leaving:leaving.length,remaining:active(g).length-leaving.length})
+    if(gift){
+      p.silver+=gift
+      gifts.push(p.name+' · '+paths[p.sect][2][0]+' 得 '+gift+' 银')
+    }
+  }
   for(const p of leaving)if(p.bet) {
     const net=leaving.length===1&&active(g).length>1?2*p.bet:-p.bet
     p.silver+=net
@@ -210,6 +225,7 @@ function retreat(g) {
   for(const p of leaving)awardMission(g,p,mission(p.sect,{leave:true,leaving:leaving.length,remaining:active(g).length-leaving.length}))
   if(leaving.length) payout(g,leaving,leaving.length===active(g).length,false)
   g.fight.reveal='撤出：'+(leaving.map(p=>p.name).join('、')||'无人')+' ｜ 继续：'+(active(g).map(p=>p.name).join('、')||'无人')
+  if(gifts.length)g.fight.reveal+=' ｜ '+gifts.join('、')
   note(g,g.fight.reveal)
   if(active(g).length) {
     const f=g.fight
@@ -301,7 +317,12 @@ function advance(g) {
       g.pool=shuffle(heroes)
       startRound(g)
       break
-    case 'supply': g.order=shuffle(indices(6)).slice(0,3); startSite(g); break
+    case 'supply':
+      if(studying(g))for(const p of g.players) {
+        p.training[p.choice]++
+        note(g,p.name+' 修习'+paths[p.sect][p.choice][0]+' · 第 '+p.training[p.choice]+' 重')
+      }
+      g.order=shuffle(indices(6)).slice(0,3); startSite(g); break
     case 'pack': stage(g,'fight'); break
     case 'fight': fight(g); break
     case 'retreat': retreat(g); break
@@ -372,6 +393,6 @@ export function view(g,p) {
   return {code,phase,step,revision,round,slot,log,order,market,fight,report,points,
     me:g.players.indexOf(p),stock:p.stock,bag:p.bag,items:p.items,bank:p.bank,debt:p.debt,
     choice:p.choice,cache:p.cache,mode:p.mode,bet:p.bet,notice:p.notice,base:fight?strength(g):null,
-    players:g.players.map(q=>({name:q.name,sect:q.sect,training:q.training,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),
+    players:g.players.map(q=>({name:q.name,sect:q.sect,training:q.training,recovered:q.recovered,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),
       silver:q.silver,online:Date.now()-q.lastSeen<15000}))}
 }

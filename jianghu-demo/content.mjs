@@ -19,7 +19,23 @@ export const schools = [
  ['夺先','抢独功，亮出野心再决定去留','孤月斩','＋4，无队友出牌时再加 5','夺宝令','＋3，紧接着独退且有人留，额外得 3 银']
 ].map(([style,goal,art,artText,scheme,schemeText],i)=>({style,goal,art,artText,scheme,schemeText,attr:i%3}))
 export const common=[['开路烟','＋4，首波再加 2'],['追风索','＋4，第二波起再加 2'],['双飞针','＋3，同出另一张牌再加 3']]
-export const training=['精研 · 每波出武功时多加 1','巧思 · 每波出锦囊时多加 1']
+export const studyRounds=[0,2,4]
+export const paths=[
+ [['金钟','只打舍身符'],['无相','空手消耗护体'],['断后','留下且有人撤出']],
+ [['坐忘','空手蓄气'],['太极','有气时出剑守阴'],['随云','与人同撤']],
+ [['独孤','只出一张破云剑'],['飞剑','空手消耗剑意'],['追风','留下且有人撤出']],
+ [['拾荒','有人已撤时打分金帖'],['打狗','独自出牌且打游龙杖'],['散财','与人同撤']],
+ [['并蒂','搭档出牌且打回风剑'],['照影','搭档空手且打同心结'],['守约','全员继续']],
+ [['孤星','独自出牌且打孤月斩'],['暗渡','至少两名队友出牌且打夺宝令'],['夺魁','独退且有人留']]
+]
+export function pathText(sect,i,level) {
+  return paths[sect][i][1]+(i===2?'，得 '+level+' 银':'，出力＋'+level*2+(level===2?'，本场首次触发且胜，回收一张出牌或得 1 银':''))
+}
+export function exitGift(p,c) {
+  const match=[c.stay&&c.leaving>0,c.leave&&c.leaving>1,c.stay&&c.leaving>0,
+    c.leave&&c.leaving>1,c.stay&&c.leaving===0,c.leave&&c.leaving===1&&c.remaining>0]
+  return match[p.sect]?p.training[2]||0:0
+}
 export const disciplines=[
  '护体跨地点保留。每波可消耗 3 或 6 点，等量增加出力。',
  '先阴后阳。蓄气出剑时可改为守阴，放弃爆发，获胜得 2 银并保留气。',
@@ -28,10 +44,10 @@ export const disciplines=[
  '每波暗选一名搭档。两人一起出牌可完成目标，对方出牌还能触发本门招式。',
  '撤出时可押最多 2 银。独退且有人留，净赚双倍押银。撞退损失押银。'
 ]
-export function resolveStyle(p,cards,{wave,left,helpers,spend=0,hold=false,partnerPlayed=false}) {
+export function resolveStyle(p,cards,{wave,left,helpers,spend=0,hold=false,partner=null,partnerPlayed=false}) {
   const has=k=>cards.some(c=>c.key===k)
   const art=has('art'), scheme=has('scheme'), trick=cards.some(c=>c.key!=='art')
-  let power=(cards.length?0:1)+(art?p.training[0]:0)+(trick?p.training[1]:0)
+  let power=cards.length?0:1
   for(const {key} of cards) power+=({art:4,scheme:3,open:wave===1?6:4,late:wave>1?6:4,pair:cards.length===2?6:3})[key]
   const s=p.sect
   if(s===0)power+=spend
@@ -42,7 +58,20 @@ export function resolveStyle(p,cards,{wave,left,helpers,spend=0,hold=false,partn
   if(s===3&&art)power+=Math.min(6,left*2)
   if(s===4&&art&&partnerPlayed)power+=3
   if(s===5&&art&&!helpers)power+=5
-  return {power,guard:s===0?Math.min(6,(p.guard||0)-spend+(art?3:0)):0,
+  const empty=!cards.length
+  const hits=[
+    [scheme&&cards.length===1,empty&&spend>0],
+    [empty,art&&hold&&p.charged],
+    [art&&cards.length===1,empty&&spend>0],
+    [scheme&&left>0,art&&!helpers],
+    [art&&partnerPlayed,scheme&&partner!==null&&!partnerPlayed],
+    [art&&!helpers,scheme&&helpers>=2]
+  ][s]
+  const route=hits.findIndex((hit,i)=>hit&&p.training[i])
+  const level=route<0?0:p.training[route]
+  power+=2*level
+  const effect=level?paths[s][route][0]+' ＋'+2*level:''
+  return {power,effect,recover:level===2&&!p.recovered,guard:s===0?Math.min(6,(p.guard||0)-spend+(art?3:0)):0,
     blades:s===2?Math.min(2,(p.blades||0)-spend+Number(art&&trick)):0,
     income:s===1&&p.charged&&art&&hold?2:0,
     charged:s===1&&(!cards.length||scheme||((!art||hold)&&p.charged)),

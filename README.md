@@ -4,6 +4,8 @@
 
 ## 从这里开始
 
+- [六派十八路](docs/proposals/2027-01-01-codex-sect-paths.md)新增流派修习和首页单人试招台。
+
 - [试玩规则、启动与测试](jianghu-demo/README.md)记录当前可玩版本。
 - [六派新徒](docs/proposals/2027-01-01-codex-disciples.md)记录本次试玩改动。
 - [旧版设计纪要](docs/proposals/2027-01-01-codex-jianghu-contest.md)记录玩法构想和最初的开放问题。
@@ -12,13 +14,13 @@
 
 ## 本机运行
 
-在当前工作树根目录执行以下命令，无需安装第三方依赖。启动前先确认 3540 端口未被占用，重启会清空内存中的房间。
+在当前工作树根目录执行以下命令，无需安装第三方依赖。启动前先确认 3541 端口未被占用，重启会清空内存中的房间。
 
 ```sh
-/Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
+PORT=3541 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
 ```
 
-打开 http://127.0.0.1:3540/ 创建房间。自动测试可独立运行，使用临时端口。
+打开 http://127.0.0.1:3541/ 创建房间。自动测试可独立运行，使用临时端口。
 
 ```sh
 /Users/klae/.local/wulin-node/bin/node jianghu-demo/smoke.mjs

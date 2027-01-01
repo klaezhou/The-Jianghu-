@@ -1,4 +1,5 @@
-import {ages,stats,sects,schools,sites,common,training,resolveStyle,disciplines,goals,patternText} from './content.mjs'
+import {mountPractice} from './practice.mjs'
+import {ages,stats,sects,schools,sites,common,paths,pathText,studyRounds,resolveStyle,disciplines,goals,patternText} from './content.mjs'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const roomCode=new URL(location.href).searchParams.get('room') || ''
@@ -27,17 +28,21 @@ async function request(path,data) {
   if(!response.ok) throw Error(result.error)
   return result
 }
+function learned(p) {
+  return p.sect===null?'':paths[p.sect].map(([name],i)=>p.training[i]?name+'·'+p.training[i]:'').filter(Boolean).join(' / ')||'尚未修习'
+}
 function landing() {
   $('room').textContent=''
   $('game').innerHTML=`<div class="landing"><div>
     <p class="muted">四至六人 · 局域网联机 · 七轮</p>
-    <h1>一起迎敌，谁先撤？</h1>
+    <h1>六派十八路</h1>
     <p>给自己取个江湖名，拜入一派。一起打赢第一波，然后暗中选去留。只有你走，满桌宝物都归你。</p>
-    <p class="muted">从十八岁闯到三十六岁，凭人脉、战利品和声望争夺盟主。</p>
+    <p class="muted">还没凑齐人？在下方试招台，先试试一个人的江湖。</p>
   </div><form class="panel" id="entry"><h2>进入江湖</h2>
     <label for="name">江湖名</label><input id="name" required maxlength="12" placeholder="你的名字">
     <label for="code">房间号</label><input id="code" inputmode="numeric" maxlength="6" placeholder="留空创建新房间" value="${esc(roomCode)}">
-    <button id="enter">创建房间</button></form></div>`
+    <button id="enter">创建房间</button></form></div><section class="panel lab" id="lab"></section>`
+  mountPractice($('lab'))
   $('code').oninput=()=>{$('enter').textContent=$('code').value.trim()?'加入房间':'创建房间'}
   $('code').oninput()
   $('entry').onsubmit=async e=>{
@@ -56,7 +61,7 @@ function roster() {
   const rows=state.players.map((p,i)=>{
     const status=!p.online?'离线':state.phase==='lobby'?(i===0?'房主':'已加入'):state.phase==='end'?'已结算':p.done?'已提交':p.required?'待提交':'已撤出'
     return `<div class="member"><div class="line"><b>${esc(p.name)}${i===state.me?' · 我':''}</b><small>${status}</small></div>
-      ${p.sect===null?'':`<small>${sects[p.sect]} · ${p.silver} 银 · 声望 ${p.merit}${p.active&&p.charged?' · 有气':''}${p.active&&p.guard?' · 护体 '+p.guard:''}${p.blades?' · 剑意 '+p.blades:''}</small><small class="task">${p.completed?'✓ 已完成':goals[p.sect]}</small>`}</div>`
+      ${p.sect===null?'':`<small>${sects[p.sect]} · ${p.silver} 银 · 声望 ${p.merit}${p.active&&p.charged?' · 有气':''}${p.active&&p.guard?' · 护体 '+p.guard:''}${p.blades?' · 剑意 '+p.blades:''}</small><small class="task">${learned(p)}</small><small class="task">${p.completed?'✓ 已完成':goals[p.sect]}</small>`}</div>`
   }).join('')
   return '<div class="panel"><h3>同桌侠客　'+state.players.length+' / 6</h3>'+rows+'</div>'
 }
@@ -64,7 +69,7 @@ function playerPanel() {
   const h=school()
   if(!h)return ''
   return `<div class="panel"><div class="line"><b>${sects[me().sect]} · ${esc(me().name)}</b><small>声望 ${me().merit}</small></div>
-    <p>${disciplines[me().sect]}</p><small>${h.art} ${h.artText}<br>${h.scheme} ${h.schemeText}<br>精研 ${me().training[0]} · 巧思 ${me().training[1]}</small>
+    <p>${disciplines[me().sect]}</p><small>${h.art} ${h.artText}<br>${h.scheme} ${h.schemeText}<br>${learned(me())}</small>
     <p>存款 ${state.bank} · 欠款 ${state.debt}</p>
     <details><summary>手牌 ${state.stock.length} · 入场 ${state.bag.length}</summary><p>${itemList(state.stock)}</p><p>入场牌　${itemList(state.bag)}</p></details>
     <details><summary>人脉与藏品 ${state.items.length}</summary><p>${itemList(state.items)}</p></details>
@@ -88,12 +93,20 @@ function choose() {
   return title('十八岁 · 初入江湖',esc(me().name)+'，拜入哪一派？')+'<p>每派只收一人，确认后锁定。每轮首次完成师门目标得 2 声望。擅长属性为 5，其余为 4。</p><div class="grid schools">'+list+'</div><div class="actions">'+sendButton('拜师入门')+'</div>'
 }
 function options(list) {return list.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')}
+function studyPanel() {
+  if(!studyRounds.includes(state.round))return ''
+  return `<h3>${ages[state.round]} 岁 · 选一门心法</h3><p>每路至多二重。全桌补给后公开，立即生效。</p>
+    <div class="routes">${paths[me().sect].map(([name],i)=>{
+      const n=me().training[i]
+      return `<label class="choice route"><input type="radio" name="study" value="${i}" ${n===2?'disabled':''}><b>${name} · ${['入门','升二重','已圆满'][n]}</b><small>${pathText(me().sect,i,Math.min(2,n+1))}</small></label>`
+    }).join('')}</div>`
+}
 function supply() {
   return title('第一阶段','钱庄与补给')+`<p>领取两张${school().art}、两张${school().scheme}，另选两张同款江湖锦囊。现银 ${me().silver}，存款 ${state.bank}，欠款 ${state.debt}。</p>
     <div class="grid"><div><label for="op">钱庄</label><select id="op">${options(['跳过','存入','取出','借款','还款'])}</select></div>
     <div><label for="amount">金额</label><input id="amount" type="number" min="0" max="999" value="0" disabled></div></div>
     <label for="focus">江湖锦囊 · 两张</label><select id="focus">${options(common.map(([n,t])=>n+' '+t))}</select>
-    ${[2,4].includes(state.round)?'<label for="training">突破 · 永久生效，可叠加</label><select id="training">'+options(training)+'</select>':''}
+    ${studyPanel()}
     <div class="actions">${sendButton('确认补给')}</div>`
 }
 function cards(list,limit) {
@@ -106,7 +119,7 @@ function report() {
   if(!r)return ''
   return `<div class="info"><b>第 ${r.wave} 波 · ${r.win?'获胜':'战斗失败'} · ${r.count} 人参战${r.bonus?' · 破敌＋'+r.bonus:''}</b>
     <p>${stats.map((s,i)=>s+' '+(r.totals[i]/r.count).toFixed(2)).join('　')}</p>
-    ${r.played.map(q=>'<small>'+esc(q.name)+(q.action?' · '+esc(q.action):'')+' ＋'+q.power+'　'+(q.cards.length?itemList(q.cards):'平招')+'</small><br>').join('')}</div>`
+    ${r.played.map(q=>'<small>'+esc(q.name)+(q.effect?' · '+esc(q.effect):'')+(q.action?' · '+esc(q.action):'')+' ＋'+q.power+'　'+(q.cards.length?itemList(q.cards):'平招')+'</small><br>').join('')}</div>`
 }
 const packLimit=()=>me().sect===3?4:3
 function specialty() {
@@ -139,6 +152,7 @@ function battle() {
   const preview=e=>`${esc(e.name)} · ${stats[e.need[0].attr]}均值 ≥ ${e.need[0].value} · ${e.silver} 银和${itemList([e.item])}<br><small>${e.pattern} · ${patternText[e.pattern]}</small>`
   let body='<div class="chips">'+route+'</div>'+title(`第 ${state.slot+1} / 3 地 · 第 ${f.wave} / ${f.count} 波`,f.name)+`<p class="muted">${f.story}</p>`
   body+=`<div class="oath">${me().completed?'✓ 师门目标已成':`师门 ＋2 · ${goals[me().sect]}`}${me().charged?' · 已蓄气':''}${me().guard?' · 护体 '+me().guard:''}${me().blades?' · 剑意 '+me().blades:''}</div>`
+  body+='<div class="known">'+paths[me().sect].map(([name],i)=>me().training[i]?'<small>'+name+' · '+pathText(me().sect,i,me().training[i])+'</small>':'').join('')+(me().recovered?'<small>本场已领取二重奖励</small>':'')+'</div>'
   if(['pack','fight'].includes(state.phase)) {
     body+=`<div class="info"><b>${preview(enemy)}</b><p>${n} 人合计还差 ${gap} 点${stats[need.attr]}，每人空手也出 1 点平招。门派招式与破敌加成另计。</p></div>`
   }
@@ -224,7 +238,11 @@ function updateCount() {
     const cards=state.bag.filter(c=>selected.includes(c.id))
     const left=state.players.filter(p=>!p.active).length
     const mode=technique()
-    const values=Array.from({length:state.players.length-left},(_,helpers)=>resolveStyle(me(),cards,{...mode,wave:state.fight.wave,left,helpers,partnerPlayed:mode.partner!==null&&helpers>0}).power)
+    const n=state.players.length-left
+    const values=Array.from({length:n},(_,helpers)=>{
+      const outcomes=mode.partner===null||!helpers?[false]:helpers===n-1?[true]:[false,true]
+      return outcomes.map(partnerPlayed=>resolveStyle(me(),cards,{...mode,wave:state.fight.wave,left,helpers,partnerPlayed}).power)
+    }).flat()
     text+=' · 我的出力 '+Math.min(...values)+(Math.max(...values)>Math.min(...values)?'～'+Math.max(...values):'')+' 点'
   }
   $('count').textContent=text
@@ -262,7 +280,11 @@ $('game').onclick=async e=>{
     data.op=$('op').selectedOptions[0].textContent
     data.amount=Number($('amount').value)
     data.focus=Number($('focus').value)
-    if($('training'))data.training=Number($('training').value)
+    if(studyRounds.includes(state.round)){
+      const choice=document.querySelector('input[name=study]:checked')
+      if(!choice)return msg('请选择本次修习的心法')
+      data.training=Number(choice.value)
+    }
   }
   if(['pack','fight','market'].includes(state.phase))data.ids=selected
   if(state.phase==='pack')data.cache=$('cache')?.value||null

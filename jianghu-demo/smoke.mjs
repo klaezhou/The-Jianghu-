@@ -8,7 +8,7 @@ function battle(choices) {
   const players=g.players
   act(g,players[0],{step:g.step})
   players.forEach((p,i)=>act(g,p,{step:g.step,sect:i}))
-  for(const p of players)act(g,p,{step:g.step,focus:0,op:'跳过',amount:0})
+  for(const p of players)act(g,p,{step:g.step,focus:0,training:0,op:'跳过',amount:0})
   for(const p of players)act(g,p,{step:g.step,ids:[]})
   g.fight.enemy.need=[{attr:0,value:0}]
   for(const p of players)act(g,p,{step:g.step,ids:[]})
@@ -52,7 +52,7 @@ function opening(leavers) {
   for(const n of ['少','武','丐','日'])join(g,n)
   submit(g.players[0],{})
   g.players.forEach((p,i)=>submit(p,{sect:[0,1,3,5][i]}))
-  for(const p of g.players)submit(p,{focus:1,op:'跳过',amount:0})
+  for(const p of g.players)submit(p,{focus:1,training:0,op:'跳过',amount:0})
   for(const p of g.players)submit(p,{ids:p.stock.slice(0,3).map(c=>c.id)})
   g.players.forEach((p,i)=>submit(p,{ids:i===1?[]:[p.bag[i===0?0:1].id]}))
   assert.equal(g.phase,'retreat')
@@ -106,7 +106,7 @@ async function run(count) {
       if(!v.players[i].required)continue
       const d={}
       if(s.phase==='choose') d.sect=i
-      if(s.phase==='supply') Object.assign(d,{focus:i%3,training:[2,4].includes(s.round)?0:undefined,op:'借款',amount:v.debt<10?1:0})
+      if(s.phase==='supply') Object.assign(d,{focus:i%3,training:s.round===4?1:0,op:'借款',amount:v.debt<10?1:0})
       if(s.phase==='pack') {assert.ok(v.fight.enemy.item); d.ids=v.stock.slice(0,2).map(c=>c.id)}
       if(s.phase==='fight') d.ids=v.bag.slice(0,2).map(c=>c.id)
       if(s.phase==='retreat') {assert.ok(v.fight.next); d.leave=i===0}
@@ -126,7 +126,7 @@ async function run(count) {
   assert.equal(rounds,7)
   assert.equal(sites,21)
   assert.ok(s.points.every((p,i)=>i===0||p.total<=s.points[i-1].total))
-  assert.ok(s.players.every(p=>p.training[0]===2))
+  assert.ok(s.players.every(p=>p.training[0]===2&&p.training[1]===1))
   assert.ok(s.points.every(p=>p.extra===s.players[p.id].merit))
   const reset=await submit(0,s)
   assert.equal(reset.phase,'choose')
@@ -144,7 +144,7 @@ function wager(collide) {
   const [sun,beggar,healer,sword]=g.players
   send(sun,{})
   g.players.forEach((p,i)=>send(p,{sect:[5,3,4,2][i]}))
-  for(const p of g.players)send(p,{focus:0,op:'跳过',amount:0})
+  for(const p of g.players)send(p,{focus:0,training:0,op:'跳过',amount:0})
   const saved=beggar.stock[2].id
   for(const p of g.players)send(p,{ids:p.stock.slice(0,3).map(c=>c.id),cache:p===beggar?saved:null})
   assert.throws(()=>send(sun,{ids:[],spend:3}))

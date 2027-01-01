@@ -8,6 +8,7 @@ import {create,join,act,view} from './game.mjs'
 const rooms=new Map()
 const files=new Map([
   ['/',['index.html','text/html']],
+  ['/practice.mjs',['practice.mjs','text/javascript']],
   ['/app.mjs',['app.mjs','text/javascript']],
   ['/content.mjs',['content.mjs','text/javascript']],
   ['/style.css',['style.css','text/css']]
