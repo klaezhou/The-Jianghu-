@@ -1,6 +1,6 @@
 export const ages = [18, 21, 24, 27, 30, 33, 36]
 export const stats = ['内功', '身法', '悟性']
-export const baseStats=sect=>stats.map((_,i)=>i===schools[sect].attr?5:4)
+export const baseStats=(sect,growth=[])=>stats.map((_,i)=>(i===schools[sect].attr?5:4)+(growth[i]??0))
 export const sects = ['少林', '武当', '华山', '丐帮', '峨眉', '日月神教']
 const names = [
   '觉明 慧远 玄慈 圆通 行空 澄心 明照 了尘 法言 无念',

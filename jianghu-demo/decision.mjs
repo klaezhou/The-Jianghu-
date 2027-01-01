@@ -1,4 +1,5 @@
-import {basePower,enemyBonus,resolveStyle,mission,isArt} from './content.mjs'
+import {target} from './progression.mjs'
+import {baseStats,basePower,enemyBonus,resolveStyle,mission,isArt} from './content.mjs'
 
 export const spare=(bag,cache)=>bag.find(c=>!c.temporary&&!c.protected&&c.id!==cache)
 
@@ -12,7 +13,7 @@ export function forecast(v,ids,mode={}){
   function run(cards,params){
     const move=resolveStyle(p,cards,{...context,...params})
     const bonus=enemyBonus(enemy.pattern,Number(cards.length>0),n)
-    const gap=value*n-team-move.power-bonus
+    const gap=target(value,n)-team-move.power-bonus
     const rescue=p.sect===0&&p.guard-(params.spend??0)>=3&&cards.some(c=>c.key==='secret')&&gap>0&&gap<=3
     return {margin:(rescue?3:0)-gap,bonus,rescue,move}
   }
@@ -88,4 +89,21 @@ export function powerRange(v,ids,mode={}){
   }
   const min=Math.min(...values),max=Math.max(...values)
   return {min,max,text:min===max?String(min):min+'～'+max}
+}
+
+// Test the next wave with only cards already in hand. No pending retreat choices or gifts.
+export function aloneNext(v){
+  const p=v.players[v.me],enemy=v.fight.next
+  const test={...v,base:baseStats(p.sect,p.growth),players:v.players.map((q,i)=>({...q,active:i===v.me})),
+    fight:{...v.fight,wave:v.fight.wave+1,enemy}}
+  const goal=target(enemy.need[0].value,1)
+  const costs=p.sect===0?[0,3,6].filter(n=>n<=p.guard):p.sect===2?[0,1,2].filter(n=>n<=p.blades):[0]
+  const hands=[[],...v.bag.map(c=>[c]),...v.bag.flatMap((c,i)=>v.bag.slice(i+1).map(d=>[c,d]))]
+  let best
+  for(const cards of hands)for(const spend of costs){
+    const {margin,rescue}=forecast(test,cards.map(c=>c.id),{spend})
+    const total=goal+margin
+    if(!best||total>best.total)best={total,target:goal,names:cards.map(c=>c.name),spend:spend+(rescue?3:0)}
+  }
+  return best
 }

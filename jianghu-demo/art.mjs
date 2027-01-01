@@ -171,7 +171,7 @@ export function face(c){
   const palette=palettes[school<0?(source==='战术'?7:c.points!=null?8:6):school]
   const power=basePower(c)
   const value=c.points!=null?['终局积分',c.points]:power!=null?['基础出力',power]:null
-  const flags=[c.temporary&&'临时',c.cached&&'已藏',c.protected&&'已保护'].filter(Boolean)
+  const flags=[c.temporary?'临时':c.core?'本命':c.bound?'常备':c.id&&c.key?'散牌':'',c.cached&&'已藏',c.protected&&'已保护'].filter(Boolean)
   const label=c.lineName||(emblems[c.key]?'本门奇招':'')
   return `<span class="face" data-kind="${c.type}" data-source="${source}" style="--hue:${palette[0]};--wash:${palette[1]};--shade:${palette[3]}">
     <span class="cap"><span>${source}</span><span>${c.type}</span></span>

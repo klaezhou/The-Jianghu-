@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {choices,growthRounds} from './progression.mjs'
 import {server} from './server.mjs'
 import {create,act,join} from './game.mjs'
 
@@ -103,11 +104,17 @@ async function run(count) {
       const v=await read(i)
       assert.equal(v.me,i)
       if(v.step!==s.step)break // Automatic moves may finish the wave before the last seat.
-      assert.ok(v.players.every(p=>!('token' in p || 'choice' in p || 'stock' in p)))
+      assert.ok(v.players.every(p=>!('token' in p || 'choice' in p || 'stock' in p || 'presets' in p || 'deck' in p || 'pinned' in p || 'core' in p)))
       if(!v.players[i].required||v.players[i].done)continue
       const d={option:0}
       if(s.phase==='choose') d.sect=i
-      if(s.phase==='supply') Object.assign(d,{focus:i%3,training:s.round===4?1:0,op:'借款',amount:v.debt<10?1:0})
+      if(s.phase==='supply'){
+        Object.assign(d,{training:s.round===4?1:0,op:'借款',amount:v.debt<10?1:0})
+        if(!s.round)d.focus=i%3
+        else d.learn=choices(v.players[i],v.deck).at(-1).key
+        if(growthRounds.includes(s.round))d.grow=growthRounds.indexOf(s.round)
+        if(s.round===4)d.core='scheme'
+      }
       if(s.phase==='pack') {assert.ok(v.fight.enemy.item); d.ids=v.stock.slice(0,2).map(c=>c.id)}
       if(s.phase==='fight') d.ids=v.bag.slice(0,2).map(c=>c.id)
       if(s.phase==='retreat') {assert.ok(v.fight.next); d.leave=i===0}
@@ -123,6 +130,9 @@ async function run(count) {
   }
   assert.equal(s.phase,'end')
   assert.equal(s.points.length,count)
+  assert.equal(s.deck.length,12)
+  assert.equal(s.core,'scheme')
+  assert.ok(s.players.every(p=>p.growth.every(n=>n===1)))
   assert.equal(market,7)
   assert.equal(rounds,7)
   assert.equal(sites,21)
@@ -131,6 +141,8 @@ async function run(count) {
   assert.ok(s.points.every(p=>p.extra===s.players[p.id].merit))
   const reset=await submit(0,s)
   assert.equal(reset.phase,'choose')
+  assert.ok(!reset.deck.length&&!reset.core&&!reset.presets.length&&!reset.pinned)
+  assert.ok(reset.players.every(p=>p.growth.every(n=>n===0)))
   assert.ok(reset.players.every(p=>p.sect===null&&p.merit===0&&p.training.every(n=>n===0)))
   console.log(count+' 席 · 7 轮 · 21 地点 · 7 次黑市 · 结束及重开通过')
 }

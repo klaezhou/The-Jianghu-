@@ -1,3 +1,4 @@
+import {insights,styleIndex} from './progression.mjs'
 import {stats,sects,baseStats,schoolLine,goals,paths,pathText,disciplines} from './content.mjs'
 import {forms,moveName,moves,relicText} from './builds.mjs'
 import {powerRange} from './decision.mjs'
@@ -17,7 +18,7 @@ export function sheetModel(v){
     active&&v.mode?.partner!=null?'已选搭档':active&&v.players.filter(q=>q.active).length===1?'独自迎敌':'暗选搭档',
     active&&v.bet?'已押 '+v.bet+' 银':active&&v.players.filter(q=>q.active).length>1&&v.fight.wave<v.fight.count?'可押 '+Math.min(2,p.silver)+' 银':'独退押银'
   ][p.sect]
-  return {values:baseStats(p.sect),focus,label:next?'下波':'本波',resource,active}
+  return {values:baseStats(p.sect,p.growth),focus,label:next?'下波':'本波',resource,active}
 }
 
 export function personalTotal(v,ids,mode){
@@ -50,7 +51,7 @@ export function playerSheet(v,esc,itemList){
       <span class="self-toggle">我的属性</span>
     </summary>
     <div class="self-body">
-      <p><b>基础属性</b>　擅长项为 5，其余为 4。每波只取敌人考验的那一项，再加本波出力。心法和招式不会改写基础值。</p>
+      <p><b>基础属性</b>　初始擅长项 5，其余 4。每波只取高亮项，再加出力。修炼累计　${stats.map((s,i)=>s+' ＋'+p.growth[i]).join(' · ')}。</p>
       <div class="self-grid">
         <section><h3>师门目标 · ${p.completed?'已获 2 声望':'本轮可得 2 声望'}</h3><p>${goals[p.sect]}</p>
         <p>${disciplines[p.sect]}</p><p>${route.plan}</p></section>
@@ -58,6 +59,9 @@ export function playerSheet(v,esc,itemList){
         <p>若现在结算，未抵清的债务扣 ${Math.max(0,v.debt-v.bank-p.silver)} 分。</p>
         <p>随身宝藏　${held?held+' · '+relicText(held):'未携带'}</p></section>
       </div>
+      <h3>${v.round<2?'24 岁领悟':'流派心诀'} · ${insights[styleIndex(p)][0]}</h3><p>${insights[styleIndex(p)][1]}每地一次。</p>
+      <details><summary>本局常备 ${v.deck.length} 张 · 本命 ${v.deck.find(c=>c.key===v.core)?.name??'30 岁选定'}</summary>
+        <p>${v.deck.map(c=>c.name+' · '+(v.stock.some(x=>x.id===c.id)?'可带':v.bag.some(x=>x.id===c.id)?'在手':c.key===v.core||v.slot>=2?'下地可带':v.phase==='pack'&&!p.done?'调息中':'已离手')).join('<br>')}</p></details>
       <h3>心法与精进</h3><p>${[...taught,...mastered].join('<br>')||'尚未修习'}</p>
       <details><summary>库存 ${v.stock.length} 张 · 入场 ${v.bag.length} 张</summary><p>库存　${itemList(v.stock)}</p><p>入场　${itemList(v.bag)}</p></details>
       <details><summary>人脉与藏品 · ${v.items.length} 件</summary><p>${itemList(v.items)}</p></details>

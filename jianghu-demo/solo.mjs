@@ -1,3 +1,4 @@
+import {choices,growthRounds,defaultGrowth} from './progression.mjs'
 import {forecast} from './decision.mjs'
 import {links} from './builds.mjs'
 import {act,join,required,view} from './game.mjs'
@@ -18,18 +19,21 @@ export function startSolo(g,size=4){
   }
   act(g,g.players[0],{step:g.step})
 }
-function decide(v){
+export function decide(v){
   const p=v.players[v.me], f=v.fight
   switch(v.phase){
     case 'choose':
       return {lineage:pick([0,1]),sect:pick(schools.map((_,i)=>i).filter(i=>!v.players.some(q=>q.sect===i)))}
     case 'supply': {
       const loan=p.silver<4?Math.min(3,10-v.debt):0
-      return {form:pick([0,1]),tactic:pick([0,1,2,3,3,4,4,4,4,4]),op:loan?'借款':'跳过',amount:loan,focus:Math.random()<.62?common.length:Math.floor(Math.random()*common.length),
+      const learn=v.deck.length?pick(choices(p,v.deck).slice(0,3)).key:undefined
+      const grow=growthRounds.includes(v.round)?defaultGrowth(p):undefined
+      const core=v.round===4?(v.deck.find(c=>c.lineName)?.key??'art'):undefined
+      return {learn,grow,core,form:pick([0,1]),tactic:pick([0,1,2,3,3,4,4,4,4,4]),op:loan?'借款':'跳过',amount:loan,focus:Math.random()<.62?common.length:Math.floor(Math.random()*common.length),
         training:pick([0,1,2].filter(i=>p.training[i]<2))}
     }
     case 'pack': {
-      const n=Math.min(f.count,Math.ceil(v.stock.length/(3-v.slot)))
+      const n=v.round>=2||f.count===3?3:2
       const count=n+Number(p.sect===3)
       const hand=sample(v.stock,count)
       const lane=v.stock.filter(c=>c.lineName)

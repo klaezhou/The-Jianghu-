@@ -176,7 +176,7 @@ button{border-radius:5px;box-shadow:0 2px 4px #24231915}button.alt{background:#f
 
 /* 迎敌牌桌 */
 .combat{grid-template-columns:minmax(0,1fr) 260px;gap:16px}
-.combat>div,.combat aside{min-width:0}
+.layout>div,.layout aside{min-width:0}
 .combat>div>.panel{
   color:#faedd0;padding:16px 19px;border-color:#bc9759;
   background:radial-gradient(ellipse at 50% 45%,#245751,#103637 80%);

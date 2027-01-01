@@ -6,6 +6,8 @@
 
 ## 从这里开始
 
+- [本局常备牌、十二流心诀与成长难度](docs/proposals/2027-01-02-codex-lasting-deck.md)记录组牌、调息、修炼、本命牌和七轮陪练对照。
+
 - [个人属性栏](docs/proposals/2027-01-02-codex-player-sheet.md)把属性、门派资源和出力合计放回牌桌。
 
 - [六派十二流与牌面重制](docs/proposals/2027-01-02-codex-lineage-decks.md)新增二十四张流派牌和出力计算明细。
@@ -28,13 +30,13 @@
 
 ## 本机运行
 
-在当前工作树根目录执行以下命令，无需安装第三方依赖。启动前先确认 3548 端口未被占用，重启会清空内存中的房间。
+在当前工作树根目录执行以下命令，无需安装第三方依赖。启动前先确认 3549 端口未被占用，重启会清空内存中的房间。
 
 ```sh
-PORT=3548 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
+PORT=3549 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
 ```
 
-打开 http://127.0.0.1:3548/ 创建房间。自动测试可独立运行，使用临时端口。
+打开 http://127.0.0.1:3549/ 创建房间。自动测试可独立运行，使用临时端口。
 
 ```sh
 /Users/klae/.local/wulin-node/bin/node jianghu-demo/smoke.mjs

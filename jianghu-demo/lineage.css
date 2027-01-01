@@ -12,3 +12,33 @@
 .loadout{margin-bottom:20px;align-items:start}
 @media(max-width:1120px){.lineage-grid:not(.loadout){grid-template-columns:1fr}}
 @media(max-width:600px){.elective,.lineage-option{padding:7px}.lineage-grid{gap:7px}.elective summary{font-size:13px}.lineage-option p{min-height:0}.duet{gap:5px}}
+
+.journey,.cultivate,.routines{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.journey{justify-content:space-between;background:#17433b;color:#f6e6bd;padding:10px 14px;border-radius:6px;border-left:4px solid #c79a53}
+.journey span,.study-cards small,.line-skill,.pack-help,.recover,.routines label{font-size:13px}
+.cultivate label{flex:1;min-width:75px;border:1px solid #c2a676;padding:8px;text-align:center;margin:0;cursor:pointer;border-radius:6px}
+.cultivate label:has(:checked){background:#e0ebd8;border-color:#1d604d;color:#125441}
+.cultivate label:has(:disabled){opacity:.6;cursor:default}
+.cultivate b{display:block;font-size:17px}
+.study-cards{display:grid;grid-template-columns:repeat(3,minmax(0,185px));gap:14px;justify-content:center;margin:17px 0}
+.study-cards>div,.study-cards .tile{display:flex;flex-direction:column;min-width:0}
+.study-cards .tile{flex:1}
+.study-cards .face{height:100%}
+.study-picked,.money{padding:10px 12px;background:#e9ddbf80;border-radius:6px}
+.study-picked b{color:#8a341d}
+.line-skill{border-left:3px solid #ac803c;padding:5px 10px;margin:8px 0;background:#bc9a5320;line-height:1.55}
+.combat .line-skill{color:#ffebc4}
+.routines{margin:8px 0;font-size:13px}
+.routines button{padding:6px 9px;line-height:1.5;background:#244c43;border:1px solid #aa955f;color:#fff3d9;font-size:13px}
+.routines button b,.recover b,.combat .line-skill b{color:#ffce76}
+.routines button:disabled{opacity:.7;background:transparent}
+.routines label{margin:0;color:#f2d39c;cursor:pointer}
+.pack-help,.recover{color:#e1d7ba;margin:4px 0}
+.recover span{color:#ffcf88}
+@media(max-width:620px){
+  .study-cards{display:flex;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;padding:12px 6px;margin:0 -5px 6px}
+  .study-cards>div{flex:0 0 clamp(138px,42vw,170px);scroll-snap-align:center}
+  .cultivate label{padding:6px 2px;font-size:14px}
+  .routines{gap:5px}.routines button{font-size:12px;padding:5px 7px}
+}
+@media(max-width:620px){.layout:not(.combat) .panel>.chips{justify-content:space-between;gap:2px;margin-bottom:8px}.layout:not(.combat) .panel>.chips span{font-size:11px;padding:5px 2px}}

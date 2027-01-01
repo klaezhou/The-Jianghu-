@@ -1,3 +1,4 @@
+import {growthRounds,defaultGrowth,difficulty,target,insights,styleIndex,choices} from './progression.mjs'
 import {spare,powerMath} from './decision.mjs'
 import {collect,needsNext} from './builds.mjs'
 import {randomInt,randomUUID} from 'node:crypto'
@@ -31,7 +32,7 @@ function contact(g) {
 }
 function loot() { return Math.random()<.5 ? prize('宝藏',pick(treasures),4) : prize('公共秘籍',pick(books),5) }
 function player(name) {
-  return {name,lineage:null,mastered:0,usedForms:0,previous:[],relic:null,events:shuffle(indices(encounters.length)),event:null,token:randomUUID(),sect:null,training:[0,0,0],recovered:false,merit:0,completed:false,guard:0,blades:0,cache:null,mode:{},bet:0,charged:false,share:false,steal:false,stock:[],bag:[],items:[],silver:5,bank:0,debt:0,
+  return {name,deck:[],presets:[],pinned:null,lastPacked:[],growth:[0,0,0],core:null,flowUsed:false,lineage:null,mastered:0,usedForms:0,previous:[],relic:null,events:shuffle(indices(encounters.length)),event:null,token:randomUUID(),sect:null,training:[0,0,0],recovered:false,merit:0,completed:false,guard:0,blades:0,cache:null,mode:{},bet:0,charged:false,share:false,steal:false,stock:[],bag:[],items:[],silver:5,bank:0,debt:0,
     active:false,done:false,choice:null,notice:'',lastSeen:Date.now()}
 }
 export function create(code) {
@@ -65,6 +66,16 @@ function stage(g,phase) {
     p.bet=0
   }
 }
+function restore(p){
+  // Stock and bag hold playable copies. The deck is a clean record, never a second hand.
+  for(const c of p.deck)if((c.key===p.core||!p.lastPacked.includes(c.id))&&!p.stock.some(x=>x.id===c.id))p.stock.push({...c})
+}
+function bind(p,cards){
+  for(const c of cards){
+    p.deck.push({...c,bound:true})
+    p.stock.push({...c,bound:true})
+  }
+}
 function startRound(g) {
   g.lastSite=null
   g.market=[]
@@ -73,6 +84,8 @@ function startRound(g) {
   g.order=[]
   g.slot=0
   for(const p of g.players) {
+    p.lastPacked=[]
+    restore(p)
     p.active=false
     p.notice=''
     p.completed=false
@@ -86,11 +99,19 @@ function startRound(g) {
 }
 function supply(g,p,d) {
   const [weapon,trick]=electives(p.sect,p.lineage)
-  check(Number.isInteger(d.focus)&&(d.focus===common.length||common[d.focus]),'请选择江湖锦囊')
+  const first=!p.deck.length
+  if(first)check(Number.isInteger(d.focus)&&(d.focus===common.length||common[d.focus]),'请选择江湖锦囊')
   if(studying(g))check([0,1,2].includes(d.training)&&p.training[d.training]<2,'请选择修习方向')
   if(g.round===1)check([0,1].includes(d.form??0),'请选择要精进的武功')
   const tactic=d.tactic??0
-  check(Number.isInteger(tactic)&&(tactic===4||tacticOptions(p.sect)[tactic]),'请选择战术牌')
+  if(first)check(Number.isInteger(tactic)&&(tactic===4||tacticOptions(p.sect)[tactic]),'请选择战术牌')
+  const available=first?[]:choices(p,p.deck)
+  const learned=available.find(c=>c.key===(d.learn??available[0]?.key))
+  check(first?d.learn==null:learned,'请选择尚未学会的本派或通用牌')
+  const grow=growthRounds.includes(g.round)?d.grow??defaultGrowth(p):null
+  check(grow===null?d.grow==null:[0,1,2].includes(grow)&&p.growth[grow]<2,'每项属性最多修炼两次')
+  const core=g.round===4?d.core??p.deck[0]?.key:null
+  check(g.round===4?p.deck.some(c=>c.key===core):d.core==null,'请从已学牌中选择本命牌')
   const amount=d.amount
   check(Number.isSafeInteger(amount) && amount>=0 && amount<=999,'金额须为 0～999 的整数')
   if (d.op==='存入') {
@@ -112,14 +133,19 @@ function supply(g,p,d) {
   } else check(d.op==='跳过' && amount===0)
   if(g.round===1)p.choice=d.form??0
   if(studying(g))p.choice=d.training
+  p.mode={grow,core}
+  if(!first){
+    bind(p,[{...learned,id:randomUUID()}])
+    return
+  }
   const [name,text,key]=tacticOptions(p.sect)[tactic]??[]
-  p.stock.push(card('art',p.sect),card('scheme',p.sect),d.focus===common.length?card(weapon.key):card('common',d.focus),
-    card('secret',p.sect),card('seal',p.sect),tactic===4?card(trick.key):{id:randomUUID(),source:tactic===3?sects[p.sect]:'战术',type:'锦囊',name,text,key})
+  bind(p,[card('art',p.sect),card('scheme',p.sect),d.focus===common.length?card(weapon.key):card('common',d.focus),
+    card('secret',p.sect),card('seal',p.sect),tactic===4?card(trick.key):{id:randomUUID(),source:tactic===3?sects[p.sect]:'战术',type:'锦囊',name,text,key}])
 }
 function enemy(g,wave) {
   const attr=(g.order[g.slot]+wave-1)%3
   const i=pick(indices(enemies.length).filter(i=>g.players.length>2||![1,3].includes(i)))
-  return {name:enemies[i],pattern:patterns[i],need:[{attr,value:5+wave}],min:1,silver:2+wave,
+  return {name:enemies[i],pattern:patterns[i],need:[{attr,value:difficulty(g.round,wave)}],min:1,silver:2+wave+Number(g.round>=4&&wave>1)*2,
     item:wave===1?(g.order[g.slot]<3?contact(g):loot()):loot()}
 }
 function startSite(g) {
@@ -127,7 +153,8 @@ function startSite(g) {
   const [name,...stories]=sites[g.order[g.slot]]
   g.fight={name,story:pick(stories),wave:1,count:g.slot===2?3:2,silver:0,items:[],enemy:enemy(g,1),next:null}
   g.report=null
-  for(const p of g.players) Object.assign(p,{active:true,previous:[],usedForms:0,relic:null,incenseUsed:false,intel:false,withdraw:false,contract:false,feint:false,recovered:false,bag:[],notice:'',cache:null,charged:false,share:false,steal:false})
+  for(const p of g.players)restore(p)
+  for(const p of g.players) Object.assign(p,{flowUsed:false,active:true,previous:[],usedForms:0,relic:null,incenseUsed:false,intel:false,withdraw:false,contract:false,feint:false,recovered:false,bag:[],notice:'',cache:null,charged:false,share:false,steal:false})
   stage(g,'pack')
 }
 const canScout=p=>p.intel||p.relic==='白玉令'||p.bag.some(c=>c.key==='scout')
@@ -139,7 +166,7 @@ function scout(g) {
 function strength(g) {
   const values=[0,0,0]
   for(const p of active(g)) {
-    baseStats(p.sect).forEach((n,i)=>{values[i]+=n})
+    baseStats(p.sect,p.growth).forEach((n,i)=>{values[i]+=n})
   }
   return values
 }
@@ -185,7 +212,7 @@ function fight(g) {
   }
   const bonus=enemyBonus(e.pattern,helpers,group.length)
   totals[e.need[0].attr]+=bonus
-  const gap=e.need[0].value*group.length-totals[e.need[0].attr]
+  const gap=target(e.need[0].value,group.length)-totals[e.need[0].attr]
   const monk=group.findIndex((p,i)=>p.sect===0&&played[i].reserves>=3&&played[i].cards.some(c=>c.key==='secret'))
   if(monk>=0&&gap>0&&gap<=3){
     const p=group[monk]
@@ -197,9 +224,9 @@ function fight(g) {
     played[monk].effect='金刚护法救场 · 护体 −3'
     played[monk].earned=true
   }
-  const win=group.length>=e.min && e.need.every(n=>totals[n.attr]>=n.value*group.length)
+  const win=group.length>=e.min && e.need.every(n=>totals[n.attr]>=target(n.value,group.length))
   g.report={wave:f.wave,win,bonus,played,totals,count:group.length,
-    attr:e.need[0].attr,target:e.need[0].value*group.length}
+    attr:e.need[0].attr,target:target(e.need[0].value,group.length)}
   const summary=f.name+' · 第 '+f.wave+' 波 '+e.name+' · '+(win?'击败':'败退')+' · '+stats.map((s,i)=>s+(totals[i]/group.length).toFixed(1)).join(' ')
   note(g,summary)
   if(g.solo)for(const line of played){
@@ -298,7 +325,42 @@ function fight(g) {
     }
     const protect=q=>{
       const c=q.bag.find(x=>!x.temporary&&!x.protected&&x.id!==q.cache)
-      if(c){c.protected=true;reward(q.name+' 护住'+c.name)}
+      if(c){c.protected=true;reward(q.name+' 护住 1 张余牌')}
+    }
+    if(g.round>=2&&!p.flowUsed){
+      const style=styleIndex(p)
+      const trigger=()=>{p.flowUsed=true;reward(insights[style][0])}
+      const weapon=line.cards.find(c=>isArt(c)&&!c.temporary)
+      const ordinary=row=>row.cards.find(c=>!c.temporary)
+      const guard=()=>{p.guard=Math.min(6,p.guard+3);reward('护体恢复至 '+p.guard)}
+      const cash=q=>{q.silver+=2;reward(q.name+' 得 2 银')}
+      switch(style){
+        case 0: if(p.mode.spend&&line.cards.some(isArt)){trigger();guard()}break
+        case 1: if(helpers<group.length&&line.cards.some(isArt)){
+          trigger();guard();group.forEach((q,j)=>{if(!played[j].cards.length)protect(q)})
+        }break
+        case 2: {
+          const sword=line.cards.find(c=>c.key===(has('art')?'art':'line4'))
+          if(line.hadQi&&sword&&!p.mode.hold&&(f.wave<f.count||!sword.temporary)){
+            trigger()
+            if(f.wave===f.count)learn(p,sword)
+            else next(p,card('secret',1))
+          }
+          break
+        }
+        case 3: if(!keys.length&&line.hadQi){trigger();cash(p);protect(p)}break
+        case 4: if(p.previous.length===1&&keys.length===1){
+          trigger();if(ordinary(line))learn(p,ordinary(line));else cash(p)
+        }break
+        case 5: if(p.mode.spend===2&&weapon){trigger();learn(p,weapon)}break
+        case 8: if(keys.length&&other>=0&&played[other].cards.length){
+          trigger();learn(p,ordinary(line));learn(group[other],ordinary(played[other]))
+        }break
+        case 9: if(keys.length&&other>=0&&!played[other].cards.length){
+          trigger();learn(p,ordinary(line));cash(group[other])
+        }break
+        case 10: if(group.length>1&&helpers===1&&weapon){trigger();learn(p,weapon)}break
+      }
     }
     if(has('line3')&&p.mode.spend)for(const q of group)protect(q)
     if(has('line5'))next(p,card('line4'))
@@ -366,7 +428,7 @@ function fight(g) {
       const saved=spare(p.bag,p.cache)
       if(saved){
         saved.protected=true
-        reward('留一手 · 带回'+saved.name)
+        reward('留一手 · 带回 1 张余牌')
       }
     }
     p.previous=keys
@@ -462,6 +524,23 @@ function retreat(g) {
     if(has('scraps')&&!p.choice&&leaving.length){
       p.bag.push({...card('art',p.sect),temporary:true})
       gifts.push(p.name+' 拾荒得临时游龙杖')
+    }
+    if(g.round>=2&&!p.flowUsed){
+      const style=styleIndex(p)
+      const trigger=()=>{p.flowUsed=true;gifts.push(p.name+' · '+insights[style][0])}
+      if(style===6&&p.choice&&leaving.length>1){
+        trigger()
+        for(const c of p.bag)if(!c.temporary)c.protected=true
+      }
+      if(style===7&&!p.choice&&leaving.length){
+        trigger()
+        if(p.contract){p.bag.push({...card('common',1),temporary:true});gifts.push('得临时追风索')}
+        else p.contract=true
+      }
+      if(style===11&&p.feint&&!leaving.length){
+        trigger();p.silver++
+        p.bag.push({...card('art',5),temporary:true});gifts.push('返还 1 银，得临时孤月斩')
+      }
     }
     const mate=g.players[partner]
     const only=g.report.played.filter(r=>r.cards.length).length===1
@@ -616,6 +695,13 @@ function advance(g) {
       startRound(g)
       break
     case 'supply':
+      for(const p of g.players){
+        if(p.mode.grow!=null){
+          p.growth[p.mode.grow]++
+          note(g,p.name+' 修炼'+stats[p.mode.grow]+' ＋1')
+        }
+        if(p.mode.core)p.core=p.mode.core
+      }
       if(g.round===1||g.round===3)for(const p of g.players){
         p.mastered=g.round===1?1<<p.choice:3
         note(g,p.name+' 精进'+(g.round===3?'两门武功':p.choice?variants[p.sect][0]:schools[p.sect].art))
@@ -673,12 +759,19 @@ export function act(g,p,d) {
         d.ids.every(id=>allowed.some(i=>i.id===id)),'选择无效或超出上限')
       if(g.phase==='pack') {
         check(d.cache==null||(p.sect===3&&d.ids.includes(d.cache)),'只能藏一张已带入的牌')
+        check(d.pin==null||typeof d.pin==='boolean'&&(!d.pin||d.ids.length>=2),'请至少选两张牌再收藏')
         const item=p.items.find(c=>c.type==='宝藏'&&c.id===d.relic&&!c.used)
         check(d.relic==null||item,'只能携带本轮未用过的自有宝藏')
         if(item){item.used=true;p.relic=item.name}
         p.cache=d.cache??null
         p.bag=p.stock.filter(c=>d.ids.includes(c.id))
         for(const c of p.bag)delete c.protected
+        p.lastPacked=p.bag.filter(c=>c.bound).map(c=>c.id)
+        if(p.bag.length>=2){
+          const combo=p.bag.map(c=>c.key).sort()
+          if(d.pin)p.pinned=combo
+          p.presets=[combo,...p.presets.filter(keys=>keys.join()!==combo.join())].slice(0,3)
+        }
         p.stock=p.stock.filter(c=>!d.ids.includes(c.id))
       } else if(g.phase==='fight') {
         const {spend=0,hold=false,partner=null}=d
@@ -710,8 +803,8 @@ export function act(g,p,d) {
 export function view(g,p) {
   const {code,phase,step,revision,round,slot,log,order,market,fight,report,points}=g
   return {lastSite:g.solo&&['pack','market'].includes(phase)?g.lastSite:null,solo:!!g.solo,recap:g.solo&&phase==='result'?g.recap:[],code,phase,step,revision,round,slot,log,order,market,fight,report,points,
-    me:g.players.indexOf(p),stock:p.stock,bag:p.bag,items:p.items,bank:p.bank,debt:p.debt,
+    me:g.players.indexOf(p),deck:p.deck,presets:p.presets,pinned:p.pinned,core:p.core,stock:p.stock,bag:p.bag,items:p.items,bank:p.bank,debt:p.debt,
     peek:phase==='fight'&&p.active&&canScout(p)?g.peek:null,intel:p.intel,withdraw:p.withdraw,bait:p.bait,contract:p.contract,event:p.event,choice:p.choice,cache:p.cache,mode:p.mode,bet:p.bet,notice:p.notice,base:fight?strength(g):null,
-    players:g.players.map(q=>({name:q.name,lineage:q.lineage,mastered:q.mastered,usedForms:q.usedForms,previous:q.previous,relic:phase==="pack"&&p!==q?null:q.relic,sect:q.sect,training:q.training,recovered:q.recovered,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),
+    players:g.players.map(q=>({name:q.name,growth:q.growth,flowUsed:q.flowUsed,lineage:q.lineage,mastered:q.mastered,usedForms:q.usedForms,previous:q.previous,relic:phase==="pack"&&p!==q?null:q.relic,sect:q.sect,training:q.training,recovered:q.recovered,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),
       silver:q.silver,online:Date.now()-q.lastSeen<15000}))}
 }
