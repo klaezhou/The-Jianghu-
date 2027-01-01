@@ -1,49 +1,80 @@
 import {randomInt,randomUUID} from 'node:crypto'
 import {battle,lock,options,snapshot} from './arena.mjs'
+import {schools,order,upgrades} from './arena-content.mjs'
 
 const rooms=new Map()
 const pick=xs=>xs[randomInt(xs.length)]
-const schools=['华山','武当','少林','峨眉']
-const scenes=['free','assist','hold','double']
+const scenes=['free','assist','hold','double','tour']
 const err=msg=>{throw Error(msg)}
+const zero=()=>({score:0,silver:0})
+const choices=(r,i)=>r.scene==='tour'&&r.g.phase==='end'?upgrades(r.schools[i],r.round,r.traits[i]):[]
 
-function start(r){
+function start(r,reset=false){
+  if(reset){
+    r.round=0
+    r.match++
+    r.traits=r.schools.map(()=>[])
+    r.totals=r.schools.map(zero)
+    r.past=[]
+  }
   r.round++
   r.votes.clear()
-  r.g=battle(r.schools,(r.round-1)%r.size)
+  const foe=r.scene==='tour'?order[r.round-1]:r.foe
+  r.g=battle(r.schools,(r.round-1)%r.size,foe,r.traits)
   prepare(r)
 }
-// Companions lock before the human, using their own choices and the public board.
+// All companions commit before the human. No peeking at locked moves.
 function decide(g,i,scene){
-  const list=options(g,i)
-  const p=g.players[i]
+  const list=options(g,i),p=g.players[i]
   const byId=(...ids)=>ids.map(id=>list.find(m=>m.id===id)).filter(Boolean)
+  const practice=!['free','tour'].includes(scene)
   if(g.phase==='open'){
-    const main={华山:'fly',武当:'qi',少林:'guard',峨眉:'guard'}[p.school]
-    if(scene!=='free'||randomInt(4)!==0)return main
-    return pick(list.filter(m=>m.cost.length)).id
+    if(practice)return {华山:'fly',武当:'qi',少林:'guard',峨眉:'guard'}[p.school]
+    // Vary the missing role without seeing the player's move. In larger
+    // parties the second companion usually handles the third objective.
+    if(i===2&&randomInt(100)<85)return 'guard'
+    const bait=p.school==='少林'||p.school==='日月'
+    const target=g.foe==='judge'?'hit':'break'
+    const preferred=bait&&g.foe!=='mirror'?target:i===3?'hit':'break'
+    const slot=randomInt(100)<(g.foe==='mirror'?55:70)?preferred:preferred==='hit'?'break':'hit'
+    return pick(list.filter(m=>m.cost.length&&m.slot===slot)).id
   }
   if(g.phase==='answer'){
     if(scene==='hold'||scene==='double')return 'hold'
     const mirror=list.find(m=>m.cost[0]==='mirror'&&!m.back&&!m.parent)
-    if(scene==='assist'&&mirror)return mirror.id
-    const combo=list.find(m=>m.parent&&m.fill)
-    if(combo&&g.missing.length>1)return combo.id
-    const special=list.filter(m=>!m.back&&m.id!=='hold'&&
-      (m.fill||m.free!=null&&g.missing.includes(g.moves[m.free].slot)))
-    if(special.length&&randomInt(10)<7)return pick(special).id
-    if(randomInt(2)===0||scene==='assist')return 'hold'
-    return pick(list.filter(m=>m.back&&m.fill)).id
+    if(scene==='assist')return mirror?.id||'hold'
+    const missing=g.missing
+    const gap=missing[(i-1)%missing.length]
+    const helps=m=>m.all||m.pair&&gap!=='guard'||m.fill===gap||m.free!=null&&g.moves[m.free].slot===gap
+    const double=list.filter(m=>m.all||m.pair||m.free!=null&&m.fill&&g.moves[m.free].slot!==m.fill)
+    if(missing.length>1&&double.length&&randomInt(4)!==0)return pick(double).id
+    if(randomInt(100)<(i>missing.length?60:missing.length===1?26:10))return 'hold'
+    const suited=list.filter(m=>!m.back&&helps(m))
+    if(suited.length)return pick(suited).id
+    return pick(list.filter(m=>m.back&&m.fill===gap)).id
   }
   if(scene==='assist'&&g.block)return 'leave'
   if(scene==='double')return i===1?'block':i===2?'cut':'leave'
-  const ultimate=list.find(m=>m.both)
+  if(randomInt(100)<(g.foe==='kite'?23:38))return 'leave'
+  const ultimate=list.find(m=>m.both||m.strike||m.block)
+  if(g.foe==='kite'&&i>1)return 'block'
   if(ultimate&&randomInt(4))return ultimate.id
-  return pick(byId('leave','leave','cut',g.block?'cut':'block')).id
+  if(g.block||p.trap)return 'cut'
+  return pick(byId('cut','block')).id
 }
 function prepare(r){
   if(!r.solo||r.g.phase==='end')return
   for(let i=1;i<r.size;i++)lock(r.g,i,r.g.step,decide(r.g,i,r.scene))
+}
+function next(r,i,id){
+  const tour=r.scene==='tour',learning=tour&&r.round<3
+  if(r.votes.has(i))err('已提交')
+  if(learning?!choices(r,i).some(m=>m.id===id):id!=='again')err('请选择有效的修习方向或重赛')
+  r.votes.set(i,id)
+  if(r.solo)for(let j=1;j<r.size;j++)r.votes.set(j,learning?pick(choices(r,j)).id:'again')
+  if(r.votes.size!==r.size)return
+  if(learning)for(const [seat,upgrade] of r.votes)r.traits[seat]=[...r.traits[seat],upgrade]
+  start(r,tour&&!learning)
 }
 function enter(b){
   let r
@@ -54,21 +85,29 @@ function enter(b){
     if(!r||r.solo)err('找不到此交锋房间')
     if(r.g)err('房间已满')
   }else{
-    if(![2,3,4].includes(b.size)||!schools.slice(0,2).includes(b.school))err('请选择人数与门派')
-    const solo=b.solo===true,scene=solo?(b.scene??'free'):'free'
-    if(!scenes.includes(scene)||scene==='double'&&(b.school!=='武当'||b.size!==4)||
+    if(![2,3,4].includes(b.size)||!schools.includes(b.school))err('请选择人数与门派')
+    const solo=b.solo===true,scene=b.scene??'free',foe=scene==='free'?b.foe??'judge':'judge'
+    if(!order.includes(foe)||!scenes.includes(scene)||!solo&&!['tour','free'].includes(scene)||
+      scene==='double'&&(b.school!=='武当'||b.size!==4)||
       ['assist','hold'].includes(scene)&&(b.school!=='华山'||b.size!==2))err('练习局的门派或人数不匹配')
     let code
     do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
-    r={code,size:b.size,solo,scene,schools:[b.school,...schools.filter(x=>x!==b.school)].slice(0,b.size),
-      seats:[],round:0,votes:new Set(),rev:0}
+    r={code,size:b.size,solo,scene,foe,schools:[],seats:[],round:0,match:0,votes:new Map(),rev:0}
   }
   const token=randomUUID()
   const title=name||'侠客'+(r.seats.length+1)
   if(r.seats.some(s=>s.name===title))err('此江湖名已经有人用啦')
+  const available=schools.filter(s=>!r.schools.includes(s))
+  const school=b.school||available[0]
+  if(!available.includes(school))err('该派已有弟子，请换一派')
   r.seats.push({name:title,token})
-  if(r.solo)while(r.seats.length<r.size)r.seats.push({name:['','青竹','燕九','阿棠'][r.seats.length]+' · 陪练'})
-  if(r.seats.length===r.size)start(r)
+  r.schools.push(school)
+  if(r.solo)while(r.seats.length<r.size){
+    const rest=schools.filter(s=>!r.schools.includes(s))
+    r.schools.push(['tour','free'].includes(r.scene)?pick(rest):rest[0])
+    r.seats.push({name:['','青竹','燕九','阿棠'][r.seats.length]+' · 陪练'})
+  }
+  if(r.seats.length===r.size)start(r,true)
   rooms.set(r.code,r)
   r.rev++
   return {code:r.code,token}
@@ -80,17 +119,23 @@ export function arenaRequest(path,b){
   if(i<0)err('交锋席位已失效，请回到试招场重新入席')
   const g=r.g
   if(path==='/arena/act'){
-    if(!g||b.round!==r.round||b.step!==g.step)err('招式已揭晓，请重新选择')
-    if(g.phase==='end'){
-      if(b.id!=='again'||r.votes.has(i))err('已提交或无法重赛')
-      r.votes.add(i)
-      if(r.solo||r.votes.size===r.size)start(r)
-    }else{
+    if(!g||b.round!==r.round||b.step!==g.step||(r.scene==='tour'||b.match!=null)&&b.match!==r.match)err('招式已揭晓，请重新选择')
+    if(g.phase==='end')next(r,i,b.id)
+    else{
       lock(g,i,b.step,b.id)
       if(g.phase!=='end')prepare(r)
+      else if(r.scene==='tour'){
+        for(const [j,p] of g.players.entries()){
+          p.silver+=p.saved.length
+          r.totals[j].score+=p.score
+          r.totals[j].silver+=p.silver
+        }
+        r.past.push({foe:g.foe,result:g.result,scores:g.players.map(p=>p.score)})
+      }
     }
     r.rev++
   }
-  return {code:r.code,size:r.size,scene:r.scene,solo:r.solo,rev:r.rev,round:r.round,again:[...r.votes],
-    names:r.seats.map(s=>s.name),schools:r.schools,me:i,...(r.g?snapshot(r.g,i):{phase:'lobby'})}
+  return {code:r.code,size:r.size,scene:r.scene,solo:r.solo,rev:r.rev,match:r.match,round:r.round,again:[...r.votes.keys()],
+    names:r.seats.map(s=>s.name),schools:r.schools,me:i,foe:r.foe,
+    ...(r.g?{...snapshot(r.g,i),totals:r.totals,past:r.past,upgrades:choices(r,i),voted:r.votes.get(i)}:{phase:'lobby'})}
 }

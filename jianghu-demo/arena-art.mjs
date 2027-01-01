@@ -155,8 +155,182 @@ const scenes={
     group('rotate(180 100 52) translate(100 52) scale(1.24) translate(-89 -42) rotate(28 88 53)',palm)+
     line(gold,'M43 58L26 52M44 46L25 28M59 32L56 20M149 64L161 79M163 58L186 63',2)
 }
+// New portraits keep the judge's 480 × 246 silhouette area and transparent edges.
+const frost='#dff6ff', violet='#605884', jade='#9cc8d3'
+const orbit=(n,x,y,shape)=>Array.from({length:n},(_,i)=>group(`rotate(${360*i/n} ${x} ${y})`,shape)).join('')
+const blossom=(x,y,size)=>group(`translate(${x} ${y}) scale(${size})`,
+  orbit(5,0,0,p('#d2caff','M0 1Q-17 -9 -8 -20L-2 -18L0 -24Q16 -18 9 -7Z')+
+    p('#9182ba','M0 0L-4 -14L0 -7L5 -15L4 -4Z'))+disk(silk,0,0,4))
+const glint=(x,y,r)=>group(`translate(${x} ${y}) scale(${r})`,p('#fffde5','M0 -15L2 -3L10 0L2 2L0 14L-2 2L-10 0L-2 -2Z'))
+function silverGlass(){
+  const rings=disk(black,0,0,70)+disk(jade,0,0,67)+disk('#554d76',0,0,64)+
+    orbit(16,0,0,p(frost,'M0 -66L8 -58L0 -54L-8 -58ZM0 -63L-3 -59L0 -57L3 -59Z'))+
+    disk(frost,0,0,55)+disk('#6694ae',0,0,52)
+  return group('translate(155 143) rotate(-21)',rings+
+    p('#adcfe4','M-47 17L18 -48L36 -35L-35 36ZM-28 42L41 -29L45 -21L-19 46Z')+
+    p('#475076','M-51 7L-39 14L-31 3L-23 14L-2 -10L6 -6L19 -30L31 -3L41 -8L51 3Q50 48 3 52Q-38 52 -51 7Z',.76)+
+    p(frost,'M-49 10L-13 14L-35 18L43 21L-19 23L19 27L-36 28ZM-8 9L18 -26L10 -7L24 -15Z',.77)+
+    blossom(8,0,.95)+glint(-34,-44,1.2)+glint(48,30,.85))
+}
+function mirrorEnvoy(){
+  const sky=disk('#7b83ab',262,112,103)+disk('#c7d6ec',262,112,97)+
+    disk('#8f9ccc',280,100,87)+
+    p('#596b91','M20 170L103 90L121 118L152 53L165 78L178 70L223 142L313 119L363 49L382 103L399 91L432 162L452 175L319 202L90 194Z',.72)+
+    p('#acc5d8','M91 154L151 53L132 105L150 90L128 128ZM324 125L363 49L343 105L362 94L346 116ZM0 164L117 161L56 167L99 171L29 170ZM354 173L464 160L397 172L477 173L388 179Z',.7)+
+    line('#b1c2e7','M157 78A110 110 0 0 1 313 13M340 28A120 120 0 0 1 376 131M36 154L106 150M370 192L437 185',1.4)
+  const hair=p(black,'M193 181Q233 149 217 98Q202 45 246 32Q245 11 264 6Q295 2 296 33Q324 35 334 76Q343 113 401 104Q376 118 344 109Q379 144 463 113Q433 156 366 143L397 154Q367 164 337 148L349 188Z')+
+    p('#31334d','M256 33Q252 9 275 13Q256 19 266 30ZM285 38Q319 37 324 83T382 132Q347 136 322 111Q345 145 421 134Q347 162 312 103L297 62Z')+
+    line('#7d7aa4','M267 17Q276 7 288 24M293 41Q320 51 320 82Q329 128 398 124M329 77Q343 128 425 100M333 125Q386 158 437 130')
+  const gown=p('#25243f','M150 227L187 167L241 136L247 98L291 89L300 126L359 143L413 200L387 197L427 218L297 224L236 241L84 221Z')+
+    p(violet,'M182 184L240 132L253 149L269 184L295 122L340 139L399 195L354 181L395 213L298 222L193 232L91 219Z')+
+    p('#9391bd','M294 111L313 130L230 230L206 225L265 172ZM314 140L350 147L382 188L339 173L360 201L311 182L283 208Z')+
+    p('#293657','M193 220L269 181L210 174ZM284 211L332 162L325 187L354 193L321 198L366 210L294 222Z')+
+    line(frost,'M293 117L307 130L227 227M311 137L254 221M336 146L366 176L337 161L355 185M94 217L211 232',2)
+  const face=p('#ecdbd5','M231 74L242 51L267 50L298 69L294 104L267 134L250 125L230 98Z')+
+    p('#b88491','M287 74L273 102L251 123L279 113L298 87ZM248 95L254 80L255 98Z')+
+    p(black,'M217 91Q215 48 250 39Q305 20 311 88L304 120L290 156Q302 86 283 75L270 63L285 88Q263 70 260 57Q246 78 231 80L229 116Z')+
+    p('#222038','M231 84L249 88L244 92L238 91ZM259 90L284 81L275 90L266 92Z')+
+    line('#54384b','M232 79L246 81M260 82L278 76',2)+disk('#8ec6d4',268,89,1.8)+disk('#8ec6d4',242,89,1.4)+
+    p('#695c96','M229 95L251 101L294 91L286 126L263 165L247 143Z')+
+    p('#aca4d4','M235 100L252 105L290 96L256 111L269 148L251 130Z')+
+    line(frost,'M229 95L252 102L293 90M242 114L263 153L281 123',1.5)+
+    line(jade,'M203 39L344 51M306 59L336 24M316 54L321 102M325 54L330 87',2)+
+    blossom(307,48,1)+blossom(325,55,.54)+blossom(222,51,.64)+disk(frost,321,105,3)+disk(jade,330,91,3)
+  const stream=p('#9592c6','M460 64Q413 29 365 94Q324 150 289 113Q322 132 363 79Q417 11 460 64ZM24 196Q84 179 138 210Q171 225 219 198Q175 237 128 216Q69 190 24 196Z')+
+    p('#c5cdf7','M207 186Q273 230 348 202T478 201Q440 185 393 203Q293 254 207 186Z')+
+    blossom(95,70,.56)+blossom(388,155,.81)+blossom(365,180,.42)+blossom(82,181,.55)+
+    glint(171,54,.74)+glint(404,74,.76)+glint(65,122,.78)
+  return svg(480,246,sky+hair+gown+face+silverGlass()+stream)
+}
+
+function kiteThief(){
+  const sky=disk('#d98545',197,110,96)+disk('#ffcb74',197,110,91)+
+    p('#854340','M0 204L70 111L82 132L121 62L137 89L155 78L172 124L227 104L310 68L358 81L397 53L430 126L442 105L477 164L387 158L284 202L127 225Z',.73)+
+    p('#37444a','M0 228L30 184L73 152L66 171L128 103L143 138L161 130L210 187L262 145L313 117L337 125L386 82L399 94L427 45L453 128L477 145L391 148L269 211L82 236Z')+
+    p('#aa9071','M79 171L128 103L98 166L111 161L67 190ZM344 131L428 46L404 97L421 88L398 123ZM294 126L451 95L390 117L478 110L309 136Z',.74)+
+    line('#efc784','M23 159L154 136M54 163L107 151M331 43L441 18M350 52L472 23M312 211L460 169',2)
+  const wing=p('#772320','M187 97L238 43L267 52L452 3L411 32L475 18L400 66L435 61L337 106L356 112L293 130Z')+
+    p('#df4725','M201 98Q240 41 289 48L449 4L396 36L309 58L460 25L397 57L325 78L421 65L319 107L259 109Z')+
+    p('#f4903b','M247 63L309 43L442 6L379 32L288 53ZM270 80L388 44L453 26L376 56L306 77L411 67L318 94L355 77Z')+
+    p('#ffdd89','M241 71L273 53L356 29L293 53ZM296 76L436 32L364 59ZM288 97L385 73L330 95Z')+
+    line('#8c2d22','M300 67L393 37M326 92L403 70M290 50L361 30M308 54L380 35M328 73L406 49',1.4)
+  const leap=p(black,'M177 106L211 74L245 63L270 89L317 113L367 124L362 115L397 129L385 142L337 142L288 130L252 119L215 164L274 151L292 161L266 176L198 189L171 177L187 144L155 151L121 183L83 192L111 164L94 167L148 118Z')+
+    p('#562628','M221 109L300 129L243 124L232 146L249 140L209 172L264 155L194 182L180 174L200 140L165 146ZM287 111L347 128L384 134L329 134Z')+
+    p('#c74226','M117 161L158 121L212 95L173 128L184 127L144 146L115 177L138 151ZM210 90L245 70L259 89L317 124L254 107L249 121L207 123Z')+
+    p('#f07933','M140 138L178 110L155 133ZM217 96L246 77L255 87L237 83ZM235 114L287 116L261 127L292 131L237 130L225 146Z')+
+    line(gold,'M187 147L218 134L236 106M187 151L221 137L240 108M203 174L254 162M307 121L346 132M113 174L139 144',2.4)
+  const hood=p(black,'M140 86L149 60L180 41L208 46L225 61L205 83L182 106L153 113L143 99Z')+
+    p('#9f3020','M132 86L151 55L176 41L201 45L213 57L235 52L201 69L179 61L164 68Z')+
+    p('#fa973e','M135 83L154 53L179 41L167 51L185 49L155 66ZM168 61L189 55L209 61L191 60Z')+
+    p('#ffcc82','M141 88L167 76L185 76L161 87L150 96Z')+
+    p(black,'M146 87L155 82L170 80L151 92Z')+disk(silk,155,86,1.5)+
+    p('#b23421','M140 96L164 86L198 80L172 93L181 99L156 112ZM165 105Q264 18 307 30T409 8Q360 48 311 40T219 86Q247 75 285 80L213 95L181 120Z')+
+    line('#ee8754','M143 97L166 88L184 85M151 102L168 94M191 91Q262 23 316 35',1.8)
+  const knife=group('translate(120 175) rotate(158) scale(.8)',sword)
+  return svg(480,246,sky+wing+leap+hood+knife+
+    p('#ff9f4c','M40 217L161 182L110 201L153 193ZM119 222L293 183L186 214L222 211ZM262 190L435 148L351 174L372 171Z')+
+    line('#f2b866','M49 234L307 178M24 224L125 198M285 192L391 165',1.5)+glint(66,195,.84))
+}
+export function foeArt(id){
+  return id==='mirror'?mirrorEnvoy():id==='kite'?kiteThief():judge()
+}
+
+const bronze=['#ffdc93','#d39442','#98562b','#3c2920']
+const orchid=['#ffdae1','#ba789b','#7a5078','#38263e']
+const pine=['#d5d690','#869955','#526b47','#192e27']
+const ember=['#fc9880','#b83533','#662637','#221625']
+const bell=p(black,'M90 19Q86 1 100 2Q114 1 110 19Q137 25 138 54L143 74L153 83V92H112Q100 105 88 92H47V83L57 74L62 54Q63 25 90 19ZM96 18H104Q106 7 100 8Q94 8 96 18Z')+
+  p('#9b5a27','M65 73L70 38L83 28L100 25L117 28L130 38L135 73Z')+
+  p(gold,'M73 68L77 38L95 29L84 43L82 68ZM107 30L122 36L126 60L116 43Z')+
+  line(silk,'M68 47H132M66 53H134M59 77H141M51 85H149',2)+
+  disk(black,100,53,13)+disk(gold,100,53,10)+p(ink,'M100 45L107 53L100 61L93 53Z')
+const lotus=paired(100,p('#652345','M100 93Q52 99 20 49L49 56L44 23Q73 34 85 59L100 50Z')+
+  p('#ec8290','M97 88L34 57Q69 63 87 78L53 35Q84 50 97 88Z')+
+  line(silk,'M32 57L70 83L96 90M53 34L61 56L79 71',1.6))+
+  p('#913247','M100 5Q56 55 100 91Q144 55 100 5Z')+p('#ffc485','M100 15L87 48L100 78L113 48Z')+glint(100,49,1.4)
+function pole(monastic){
+  return group('translate(14 97) rotate(-29)',
+    p(ink,'M0 -5H162V6H0Z')+line(monastic?gold:'#9bc464','M3 -2H158',3)+
+    line(silk,'M9 -5V6M13 -5V6M79 -5V6M83 -5V6M135 -5V6M139 -5V6',2)+
+    (monastic?disk(black,162,0,20)+disk(gold,162,0,17)+disk('#6b4229',162,0,14)+
+      p(silk,'M139 0L162 -7L187 0L162 7Z')+disk(ink,162,0,5):
+      p('#274027','M145 -6L170 -9L184 -3L183 9L164 16L154 10L170 5L168 0L146 6Z')+
+      line('#cdcd65','M145 -4L169 -6L180 -2L178 6',2)))+
+    p(monastic?red:'#61732f','M131 30Q109 37 119 58T79 93Q104 91 115 79L111 92Q143 72 127 51Q120 42 131 30Z')
+}
+const coin=(x,y,r)=>group(`translate(${x} ${y}) scale(${r})`,disk(ink,0,0,14)+disk('#ffcb68',0,0,12)+p('#89502d','M-5 -5H5V5H-5Z')+line(silk,'M-8 4Q-12 -6 -2 -9',2))
+const crescent=p('#210f21','M140 1A49 49 0 1 0 149 94Q79 89 140 1Z')+
+  p('#ffd795','M128 5Q69 30 103 83Q66 73 79 30Q71 85 136 96Q48 89 80 32L95 17Z')
+const rogue=p(black,'M51 95L70 75L62 78L81 55L68 48L84 38L88 22L103 13L112 22L116 38L136 48L122 55L140 87L130 81L150 95Z')+
+  p('#9b2731','M64 82L92 44L88 63ZM110 43L136 55L118 53L126 76Z')+
+  p(silk,'M88 32L104 36L110 32L102 40Z')
+const silkArc=p('#8c315b','M-3 72Q36 31 95 59Q134 75 155 44Q178 15 129 24Q67 36 43 12Q63 22 132 11Q194 3 170 51Q141 99 81 70Q32 50 -3 72Z')+
+  line('#ffe0db','M11 62Q39 43 91 64T164 42Q180 15 137 17L72 23',2)
+const newScenes={
+  bell:()=>bell,
+  staff:()=>pole(true),
+  reflect:()=>group('translate(203 3) rotate(151) scale(.7)',sword)+
+    group('translate(28 -20) scale(1.1 1.2)',palm)+
+    p(silk,'M153 5L129 43L181 25L141 48L166 57L132 55L149 94L120 63L102 79L112 58L92 55L115 45L108 21L125 42Z')+
+    line(gold,'M67 17Q8 43 76 92M53 13Q-2 41 54 87',2),
+  lotus:()=>lotus,
+  stick:()=>pole(false),
+  bowl:()=>coin(80,29,1.05)+coin(113,16,.84)+coin(132,38,.65)+
+    p(black,'M35 44Q100 31 165 44L151 73L123 89L122 98H78L77 89L49 73Z')+
+    p('#86ab89','M45 52Q100 57 155 52Q142 80 100 86Q60 78 45 52Z')+
+    line(silk,'M42 46Q100 39 158 46M53 60Q100 68 147 60M84 92H116',2)+
+    p(ink,'M104 43L96 63L102 64L96 78L110 59L103 59L115 42Z'),
+  scavenge:()=>coin(135,66,1.34)+coin(169,81,.8)+coin(59,27,.73)+
+    group('translate(143 -55) rotate(68 0 0) scale(1.15)',palm)+
+    line(silk,'M14 47H59M24 54H48M31 61H72',2.5),
+  net:()=>p(ink,'M19 49L101 4L186 48L100 99Z',.8)+
+    Array.from({length:7},(_,i)=>line(i===3?gold:silk,`M${19+i*13.7} ${49-i*7.5}L${100+i*14.3} ${99-i*8.5}M${19+i*13.5} ${49+i*8.3}L${101+i*14} ${4+i*7.33}`,1.8)).join('')+
+    disk(ink,20,49,7)+disk(ink,183,48,7)+disk(ink,101,96,7),
+  twin:()=>group('translate(21 74) rotate(-25)',sword)+group('translate(47 96) rotate(-25)',sword)+blossom(120,38,.6),
+  lamp:()=>group('translate(20 25) scale(.8)',lotus)+
+    p('#81203b','M100 1Q91 31 78 38Q66 60 100 69Q133 59 120 33L111 42Q115 20 100 1Z')+
+    p('#ffca66','M100 20Q102 33 89 46Q83 61 100 65Q123 60 111 48L106 53Z')+glint(100,49,1.4),
+  ribbon:()=>group('translate(54 17) scale(.54)',sword)+silkArc+blossom(100,64,.8),
+  echo:()=>group('translate(-15 0)',palm)+group('translate(223 0) scale(-1 1)',palm)+
+    blossom(104,40,1.08)+line(frost,'M72 20Q104 -8 136 20M81 24Q104 6 127 24M94 75Q104 82 114 75',2),
+  moon:()=>crescent+group('translate(43 91) rotate(-27) scale(.9)',sword)+glint(143,39,1.3),
+  decoy:()=>group('translate(-28 4)',rogue)+group('translate(37 -8)',rogue)+
+    line('#ffbe83','M41 83L168 28M38 76L159 24',2),
+  switch:()=>p(ink,'M22 46Q58 5 132 23L128 7L174 38L119 46L131 31Q79 17 22 46Z')+
+    p(silk,'M178 58Q142 99 68 81L72 97L26 66L81 58L69 73Q121 87 178 58Z')+
+    disk('#8c1422',100,52,17)+p(silk,'M100 38L110 52L100 66L90 52Z'),
+  ambush:()=>rogue+paired(100,p('#402533','M0 99V7L39 57L23 15L75 82L52 77L88 99Z')+
+    line('#ec9866','M6 31L55 86M38 47L69 87',2))
+}
+
+const masterpieces=[
+  ()=>Array.from({length:9},(_,i)=>group(`translate(100 96) rotate(${-166+i*19}) scale(.58 .38)`,sword)).join('')+glint(100,87,1.4),
+  ()=>orbit(2,100,52,p('#edffef','M16 63Q16 12 105 8Q49 19 43 53L68 47L31 83L5 54Z'))+
+    taiji(100,52,37)+glint(93,17,.82),
+  ()=>disk(gold,100,50,42)+disk('#fdefaa',100,50,38)+
+    orbit(16,100,50,line(silk,'M100 5V-4',3))+
+    group('translate(0 3)',scenes.qi())+group('translate(29 56) scale(.71 .48)',lotus),
+  ()=>disk('#313552',96,49,45)+disk(frost,100,49,39)+disk('#313552',115,38,35)+
+    glint(114,42,2)+glint(142,19,.77)+glint(101,18,.72)+glint(85,50,.86)+
+    group('translate(58 59) scale(.43)',newScenes.twin()),
+  ()=>p(silk,'M16 61Q42 6 161 9L116 17L146 16L75 29L180 19L89 47L171 34Q129 78 31 91Q113 58 111 51L44 69L62 54Z')+
+    group('rotate(9 100 52)',pole(false))+glint(160,31,1.5),
+  ()=>crescent+group('translate(-40 2) scale(.91)',rogue)+group('translate(142 18) scale(.52)',swallow)+
+    p(black,'M52 83Q115 97 182 69L162 92L79 101Z')+line(gold,'M94 90L165 80M85 95L124 90',1.6)
+]
+const suiteColors=[sunset,river,bronze,orchid,pine,ember]
+const suits=[
+  ['fly','return','heavy','tassel'],['qi','yin','mirror','palm'],
+  ['bell','staff','reflect','lotus'],['twin','lamp','ribbon','echo'],
+  ['stick','bowl','scavenge','net'],['moon','decoy','switch','ambush']
+]
 export function moveArt(id){
-  const palette=['fly','return','heavy','tassel'].includes(id)?sunset:
-    ['qi','yin','mirror','palm'].includes(id)?river:dusk
-  return svg(200,104,landscape(palette,['return','tassel','palm','hit'].includes(id)?65:127)+scenes[id]())
+  const ultimate=/^master([0-5])$/.exec(id)
+  const school=ultimate?Number(ultimate[1]):suits.findIndex(keys=>keys.includes(id))
+  const palette=suiteColors[school]??dusk
+  const x=['return','tassel','palm','hit','stick','moon','twin'].includes(id)?65:127
+  const painting=ultimate?masterpieces[school]():newScenes[id]?.()??scenes[id]()
+  const corners=ultimate?paired(100,p('#673d21','M0 0H44L20 6H8L5 23L0 34ZM0 104H44L20 98H8L5 81L0 70Z')+
+    line('#ffdf8a','M2 25L6 4L32 2M2 79L6 100L32 102',2)+glint(13,12,.64)):''
+  return svg(200,104,landscape(palette,x)+painting+corners)
 }

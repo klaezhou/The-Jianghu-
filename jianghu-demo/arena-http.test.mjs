@@ -7,9 +7,9 @@ async function post(path,body){
  return r.json()
 }
 const read=seat=>post('state',seat)
-const act=(s,v,id)=>post('act',{...s,step:v.step,round:v.round,id})
+const act=(s,v,id)=>post('act',{...s,match:v.match,step:v.step,round:v.round,id})
 try{
- for(const f of ['arena','arena-ui.mjs','arena.css','arena-art.mjs','arena.mjs']){
+ for(const f of ['arena','arena-ui.mjs','arena.css','arena-art.mjs','arena.mjs','arena-content.mjs','arena-styles.mjs','arena-reading.mjs']){
    const res=await fetch(origin+'/'+f)
    assert.equal(res.status,200,f)
    if(f==='arena')assert.match(await res.text(),/arena-ui.mjs/)
@@ -51,5 +51,30 @@ try{
    v=await act(seat,v,'cut')
    assert.equal(v.phase,'end')
  }
+ const host=await post('join',{scene:'tour',size:2,school:'日月'})
+ assert.ok((await post('join',{code:host.code,school:'日月'})).error)
+ const guest=await post('join',{code:host.code,school:'少林'})
+ const first=await read(host)
+ for(let n=1;n<=3;n++){
+   const a=await read(host),b=await read(guest)
+   assert.deepEqual(a.schools,['日月','少林'])
+   assert.equal(a.round,n)
+   await act(host,a,'moon');await act(guest,b,'staff')
+   const c=await read(host),d=await read(guest)
+   await act(host,c,'hold');await act(guest,d,'hold')
+   const e=await read(host)
+   assert.equal(e.phase,'end')
+   const id=['path1','master','again'][n-1]
+   const locked=await act(host,e,id)
+   assert.equal(locked.voted,id)
+   const other=await read(guest)
+   assert.ok(!other.voted)
+   assert.equal(other.players[0].traits.length,n-1)
+   assert.ok((await act(host,e,id)).error)
+   await act(guest,other,id)
+ }
+ assert.ok((await act(host,first,'moon')).error)
+ assert.deepEqual((await read(host)).past,[])
+ console.log('联机三战选派、修习隔离、过期操作与重开通过')
  console.log('双人至四人交锋联机、暗选隔离、重赛、三种指定陪练通过')
 }finally{server.close()}

@@ -1,10 +1,13 @@
+import {foes,extraCards,newKits,master,rewards,sealTargets} from './arena-content.mjs'
+import {techniques,answerEffects,hunt,frees,fills} from './arena-styles.mjs'
 // One encounter. Card definitions are shared with the table, hidden moves stay on the server.
 export const kits={
   华山:['fly','return','heavy','tassel'],武当:['qi','yin','mirror','palm'],
-  少林:['break','hit','guard','aid'],峨眉:['break','hit','guard','aid']
+  ...newKits
 }
 export const marks={break:'破甲',hit:'击中',guard:'护人'}
 export const cards={
+  ...extraCards,
   fly:['飞燕剑','击中，留下剑影。被架时可以燕返解封。','hit'],
   return:['燕返','救回被封的飞燕剑。若留到追击，剑已生效时可独追。'],
   heavy:['断岳剑','劈开护甲，给同伴留下击中的机会。','break'],
@@ -13,13 +16,11 @@ export const cards={
   yin:['两仪剑','可起手击中。留在手里，耗气可补击中或独追。','hit'],
   mirror:['太极镜','解封任意一招。救同伴得 2 银，或接回风掌。'],
   palm:['回风掌','击中并蓄气。留在手中可接太极镜再补一处。','hit'],
-  break:['破甲式','起手击破护甲。','break'],hit:['点穴手','起手击中判官。','hit'],
-  guard:['护心诀','护住人质。','guard'],aid:['解围','解除一名同伴的封招。']
 }
-export function battle(schools,lead=0){
-  return {phase:'open',step:1,lead,targets:schools.length>2?['break','hit','guard']:['break','hit'],
+export function battle(schools,lead=0,foe='judge',traits=[]){
+  return {foe,phase:'open',step:1,lead,targets:schools.length>2?['break','hit','guard']:['break','hit'],
     moves:[],missing:[],fills:[],block:false,history:[],result:'',
-    players:schools.map(school=>({school,hand:[...kits[school]],choice:null,qi:false,shadow:false,
+    players:schools.map((school,i)=>({school,traits:traits[i]||[],hand:[...kits[school],...(traits[i]?.includes('master')?[master(school)]:[])],choice:null,qi:false,shadow:false,
       token:true,merit:0,silver:0,items:[],saved:[],score:0}))}
 }
 export function options(g,i){
@@ -29,8 +30,8 @@ export function options(g,i){
   const has=key=>p.hand.includes(key)
   if(g.phase==='open'){
     for(const key of p.hand)if(cards[key][2])card(key,cards[key][1],{slot:cards[key][2]})
-    add('basic','基础击','不用手牌，尝试击中。也可能被判官架住。',{slot:'hit'})
-    if(g.targets.includes('guard'))add('protect','基础护','不耗手牌，护住人质。',{slot:'guard'})
+    add(['少林','峨眉'].includes(p.school)?'hit':'basic','基础击','不用手牌，尝试击中。也可能被封住。',{slot:'hit'})
+    if(g.targets.includes('guard'))add('guard','基础护','不耗手牌，护住人质。',{slot:'guard'})
   }
   if(g.phase==='answer'){
     add('hold','留招','保留变招机会。若无人补齐缺口，本场失手。')
@@ -41,17 +42,23 @@ export function options(g,i){
       if(has('tassel'))add('return+tassel','燕返 → 剑穗','不再收剑。若同伴也解封飞燕剑，追击时全队已有拦路。',{free:i,cost:['return','tassel'],parent:'return'})
     }
     if(has('tassel')&&p.shadow&&g.missing.includes('break'))card('tassel','以剑影补破甲，收回剑穗。',{fill:'break'})
-    if(has('yin')&&p.qi&&g.missing.includes('hit'))card('yin','耗一气另补击中。原先被架的剑仍被封。',{fill:'hit',qi:true})
+    if(has('yin')&&p.qi&&g.missing.includes('hit')){
+      const block=p.traits.includes('path0')
+      card('yin','耗一气补击中，不解封原剑。'+(block?'纯阳替全队拦路。':''),{fill:'hit',qi:true,block})
+    }
+    if(p.school==='华山'&&p.traits.includes('path1')&&g.moves[i].id==='heavy'&&has('tassel')){
+      for(const fill of g.missing)add('heavy:'+fill,'剑穗 · 补'+marks[fill],'重剑补'+marks[fill]+'，保留变招。',{cost:['tassel'],fill,keep:true})
+    }
     for(const m of sealed){
       const j=m.seat
       if(has('mirror')){
         const id='mirror:'+j
-        add(id,'太极镜 · '+m.name,'解除'+g.players[j].school+'的封招'+(i!==j?'，得 2 银。':'，救自己无银奖。'),{free:j,cost:['mirror']})
+        const keep=p.traits.includes('path1')
+        add(id,'太极镜 · '+m.name,'解除'+g.players[j].school+'的封招'+(i!==j?'，得 2 银。':'，救自己无银奖。')+(keep?'归藏保留变招。':''),{free:j,cost:['mirror'],keep})
         if(p.qi&&has('palm'))for(const k of g.missing.filter(k=>k!==m.slot)){
           add(id+'+palm:'+k,'太极镜 → 回风掌','解封'+m.name+'并补'+marks[k]+'。耗一气，放弃银奖。',{free:j,fill:k,qi:true,cost:['mirror','palm'],parent:id})
         }
       }
-      if(has('aid')&&j!==i)add('aid:'+j,'解围 · '+m.name,'为'+g.players[j].school+'解封。',{free:j,cost:['aid']})
     }
     for(const key of p.hand){
       const cost=[key]
@@ -60,12 +67,14 @@ export function options(g,i){
     }
   }
   if(g.phase==='chase'){
-    add('leave','撤出','仅你撤就拿走秘籍和 2 银。'+(g.players.length===2?'双退各得 1 银，秘籍散失。':'多人撤且有人追，只分整银。全撤则分完。'))
-    add('block','拦路','还要有人追斩才能抓住判官。')
-    add('cut','追斩',g.block?'剑穗已经拦路，追斩即可拿下。':'需要另一人拦路或出绝招。')
-    if(p.token&&p.shadow&&has('return')&&!g.moves[i].sealed)card('return','耗变招，燕返一人完成拦路与追斩。',{both:true})
+    add('leave','撤出','仅你撤就拿走'+rewards(g.foe)[0].name+'和 2 银。'+(g.players.length===2?'双退各得 1 银，物品散失。':'多人撤且有人追，只分整银。全撤则分完。'))
+    add('block','拦路','还要有人追斩才能擒敌。')
+    add('cut','追斩',g.block||p.trap?'已经拦路，出斩即可。':p.school==='日月'&&p.traits.includes('path0')?'若只有你留下，自带拦路。':'需要另一人拦路或出绝招。')
+    const heavy=g.moves[i].id==='heavy'&&p.traits.includes('path1')&&!g.moves[i].sealed
+    if(p.token&&has('return')&&(heavy||p.shadow&&(!g.moves[i].sealed||p.traits.includes('path0'))))card('return','耗变招，燕返一人完成拦路与追斩。',{both:true})
     if(p.token&&p.qi&&has('yin'))card('yin','耗一气和变招，两仪剑独自拦路与追斩。',{both:true,qi:true})
   }
+  techniques(g,i,add,marks)
   return out
 }
 function reveal(g){
@@ -78,7 +87,7 @@ function reveal(g){
     const m=choices[i]
     p.hand=p.hand.filter(k=>!m.cost.includes(k))
     if(m.qi)p.qi=false
-    if(m.both||g.phase==='answer'&&m.id!=='hold')p.token=false
+    if(m.both||m.strike||g.phase==='answer'&&m.id!=='hold'&&!m.keep)p.token=false
     p.choice=null
   })
   if(g.phase==='open'){
@@ -87,10 +96,12 @@ function reveal(g){
       if(id==='fly'){ps[i].shadow=true;log(i,'留下剑影')}
       return {seat:i,id,name,slot,sealed:false}
     })
-    const order=g.moves.slice(g.lead).concat(g.moves.slice(0,g.lead))
-    for(const slot of ps.length===4?['hit','break']:['hit']){
-      const m=order.find(m=>m.slot===slot)
-      if(m){m.sealed=true;log(m.seat,'被封')}
+    for(const m of sealTargets(g.foe,g.moves,g.lead)){
+      m.sealed=m.wasSealed=true
+      log(m.seat,'被封')
+    }
+    for(const m of g.moves)if(m.id==='bowl'&&g.moves.some(x=>x!==m&&x.slot===m.slot)){
+      ps[m.seat].silver++;log(m.seat,'同位讨银 ＋1')
     }
     g.missing=g.targets.filter(k=>!g.moves.some(m=>m.slot===k&&!m.sealed))
     report.text=g.missing.length?'还缺'+g.missing.map(k=>marks[k]).join('、'):'首赏入池'
@@ -99,15 +110,21 @@ function reveal(g){
     const only=choices.filter(m=>m.id!=='hold').length===1
     choices.forEach((m,i)=>{
       const p=ps[i]
-      if(m.free!=null){g.moves[m.free].sealed=false;log(i,'解封'+g.moves[m.free].name)}
-      if(m.fill){g.fills.push({seat:i,slot:m.fill});log(i,'补'+marks[m.fill])}
+      for(const x of g.moves)if(x.wasSealed&&frees(m,x.seat,i)){
+        x.sealed=false;log(i,'解封'+x.name)
+      }
+      for(const k of g.targets)if(fills(m,k)){
+        g.fills.push({seat:i,slot:k});log(i,'补'+marks[k])
+      }
+      answerEffects(g,m,i,choices,only,log)
       if(m.id==='return'||m.id==='tassel'){
         const name=m.id==='return'?'飞燕剑':'剑穗'
         p.saved.push(name);log(i,'收回'+name)
       }
       if(m.id==='return+tassel'){
-        g.block=choices.some((x,j)=>j!==i&&x.free===i)
-        log(i,g.block?'两人同救，剑穗拦路':'无人同救，未能拦路')
+        const same=choices.some((x,j)=>j!==i&&frees(x,i,j))
+        if(same)g.block=true
+        log(i,same?'两人同救，剑穗拦路':'无人同救，未能拦路')
       }
       if(m.cost[0]==='mirror'&&!m.back&&m.cost.length===1&&m.free!==i){p.silver+=2;log(i,'得 2 银')}
       if(m.qi)log(i,'耗一气')
@@ -124,17 +141,19 @@ function reveal(g){
   }else{
     const left=ps.filter((p,i)=>choices[i].id==='leave')
     const stayed=ps.filter(p=>!left.includes(p))
-    const pool={silver:2,items:[{name:'公共秘籍',points:5}]}
+    const [first,extra]=rewards(g.foe)
+    const pool={silver:2,items:[first]}
     const clash=ps.length===2&&left.length===2
     if(left.length)divide(pool,left,!clash&&(left.length===1||!stayed.length))
-    const block=g.block||choices.some(m=>m.both||m.id==='block')
-    const cut=choices.some(m=>m.both||m.id==='cut')
+    const {block,cut,clash:excess}=hunt(g,choices,left,log)
+    const enemy=g.foe==='judge'?'判官':foes[g.foe].name
     if(!stayed.length)report.text=clash?'双退失宝，各得 1 银':'全员撤出，分完首赏'
+    else if(excess)report.text='多人争斩，赤羽盗惊飞，未领的奖励散失'
     else if(block&&cut){
-      pool.silver+=4;pool.items.push({name:'人脉',points:3})
+      pool.silver+=4;pool.items.push(extra)
       divide(pool,stayed,true)
-      report.text='拦斩合击，擒获判官'
-    }else report.text='少了'+(block?'追斩':'拦路')+'，判官脱身，未领的奖励散失'
+      report.text='拦斩合击，擒获'+enemy
+    }else report.text='少了'+(block?'追斩':'拦路')+'，'+enemy+'脱身，未领的奖励散失'
     if(left.length>1&&stayed.length)report.text=left.length+' 人同撤，只分整银。'+report.text
     if(left.length===1)report.text=left[0].school+'独退拿走首赏。'+report.text
     g.phase='end'
