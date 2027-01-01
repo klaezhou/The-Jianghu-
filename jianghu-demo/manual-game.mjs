@@ -290,7 +290,7 @@ export function view(g,me){
   return {code,solo,rev,step,phase,me,host:0,players,pending,ring,treasures,relic,lu,age,round,order,
     leader:order[0],teacher,history,last,duels,score,stage,winner,champion,log,
     event:g.event?{...pathFor(g,g.event),duel:g.age===36}:null,
-    collection:p.collection,draw:p.draw,usingSecret:p.usingSecret,cards:p.cards,packed:p.cards,
+    collection:p.collection,draw:p.draw,usingSecret:p.usingSecret,cards:p.cards,
     options:pending.includes(me)?g.options:[],
     tickets:g.tickets.map(t=>({...pathFor(g,g.events[t.id]),attendees:t.attendees}))}
 }
