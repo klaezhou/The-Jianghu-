@@ -18,6 +18,8 @@ const files=new Map([
   ['/decision.mjs',['decision.mjs','text/javascript']],
   ['/lineage-ui.mjs',['lineage-ui.mjs','text/javascript']],
   ['/lineage.css',['lineage.css','text/css']],
+  ['/player-sheet.mjs',['player-sheet.mjs','text/javascript']],
+  ['/player-sheet.css',['player-sheet.css','text/css']],
   ['/app.mjs',['app.mjs','text/javascript']],
   ['/content.mjs',['content.mjs','text/javascript']],
   ['/style.css',['style.css','text/css']]
@@ -85,6 +87,6 @@ export const server=http.createServer((req,res)=>{
   handle(req,res).catch(e=>send(res,{error:e instanceof SyntaxError?'请求格式错误':e.message},400))
 })
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
-  const port=Number(process.env.PORT||3547)
+  const port=Number(process.env.PORT||3548)
   server.listen(port,'0.0.0.0',()=>console.log('六派争盟 http://localhost:'+port))
 }

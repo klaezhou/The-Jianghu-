@@ -6,6 +6,8 @@
 
 ## 从这里开始
 
+- [个人属性栏](docs/proposals/2027-01-02-codex-player-sheet.md)把属性、门派资源和出力合计放回牌桌。
+
 - [六派十二流与牌面重制](docs/proposals/2027-01-02-codex-lineage-decks.md)新增二十四张流派牌和出力计算明细。
 
 - [六派奇招](docs/proposals/2027-01-02-codex-signature-cards.md)和[战斗模拟](docs/proposals/2027-01-02-codex-playtest.md)记录最新试玩内容。
@@ -26,13 +28,13 @@
 
 ## 本机运行
 
-在当前工作树根目录执行以下命令，无需安装第三方依赖。启动前先确认 3547 端口未被占用，重启会清空内存中的房间。
+在当前工作树根目录执行以下命令，无需安装第三方依赖。启动前先确认 3548 端口未被占用，重启会清空内存中的房间。
 
 ```sh
-PORT=3547 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
+PORT=3548 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
 ```
 
-打开 http://127.0.0.1:3547/ 创建房间。自动测试可独立运行，使用临时端口。
+打开 http://127.0.0.1:3548/ 创建房间。自动测试可独立运行，使用临时端口。
 
 ```sh
 /Users/klae/.local/wulin-node/bin/node jianghu-demo/smoke.mjs

@@ -1,7 +1,7 @@
 import {spare,powerMath} from './decision.mjs'
 import {collect,needsNext} from './builds.mjs'
 import {randomInt,randomUUID} from 'node:crypto'
-import {ages, electives, lineCards, tactics, tacticOptions, heroes, sites, stats, sects, schools, paths, studyRounds, exitGift, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, encounters, variants, commonKeys, isArt} from './content.mjs'
+import {ages, baseStats, electives, lineCards, tactics, tacticOptions, heroes, sites, stats, sects, schools, paths, studyRounds, exitGift, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, encounters, variants, commonKeys, isArt} from './content.mjs'
 
 const pick = array => array.length ? array[randomInt(array.length)] : undefined
 const shuffle = array => {
@@ -139,8 +139,7 @@ function scout(g) {
 function strength(g) {
   const values=[0,0,0]
   for(const p of active(g)) {
-    for(let i=0;i<3;i++)values[i]+=4
-    values[schools[p.sect].attr]++
+    baseStats(p.sect).forEach((n,i)=>{values[i]+=n})
   }
   return values
 }

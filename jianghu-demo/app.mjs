@@ -1,3 +1,4 @@
+import {playerSheet,personalTotal} from './player-sheet.mjs'
 import {lineageChoices,lineSupply,lineageBook} from './lineage-ui.mjs'
 import {decision,powerRange,powerMath} from './decision.mjs'
 import {advice,buildBook,equipment,mastery,traits} from './build-ui.mjs'
@@ -5,7 +6,7 @@ import {links,moveName,relicText} from './builds.mjs'
 import {lesson,preview as explainMove} from './guide.mjs'
 import {art,face,rival} from './art.mjs'
 import {mountPractice} from './practice.mjs'
-import {ages,stats,sects,schools,tactics,tacticOptions,signatures,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,schoolLine,basePower,disciplines,goals,patternText} from './content.mjs'
+import {ages,stats,sects,schools,tactics,tacticOptions,signatures,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,schoolLine,disciplines,goals,patternText} from './content.mjs'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const roomCode=new URL(location.href).searchParams.get('room') || ''
@@ -76,16 +77,6 @@ function roster() {
       ${p.sect===null?'':`<small>${sects[p.sect]} · ${schoolLine(p.sect,p.lineage).name} · ${p.silver} 银 · 声望 ${p.merit}${p.active&&p.charged?' · 有气':''}${p.active&&p.guard?' · 护体 '+p.guard:''}${p.blades?' · 剑意 '+p.blades:''}</small><small class="task">${learned(p)}</small><small class="task">${traits(p)}</small><small class="task">${p.completed?'✓ 已完成':goals[p.sect]}</small>`}</div>`
   }).join('')
   return '<div class="panel"><h3>同桌侠客　'+state.players.length+' / 4</h3>'+rows+'</div>'
-}
-function playerPanel() {
-  const h=school()
-  if(!h)return ''
-  return `<div class="panel"><div class="line"><b>${sects[me().sect]} · ${esc(me().name)}</b><small>声望 ${me().merit}</small></div>
-    <p><b>${schoolLine(me().sect,me().lineage).name}</b> · ${schoolLine(me().sect,me().lineage).plan}</p><small>${h.art} ${h.artText}<br>${h.scheme} ${h.schemeText}<br>${learned(me())}</small>
-    <p>存款 ${state.bank} · 欠款 ${state.debt}</p>
-    <details><summary>手牌 ${state.stock.length} · 入场 ${state.bag.length}</summary><p>${itemList(state.stock)}</p><p>入场牌　${itemList(state.bag)}</p></details>
-    <details><summary>人脉与藏品 ${state.items.length}</summary><p>${itemList(state.items)}</p></details>
-  </div>`
 }
 function lobby() {
   return title('局域网房间','等朋友入席')+`<div class="info"><h2>房间号　${state.code}</h2>
@@ -199,7 +190,7 @@ function battle() {
   const packing=state.phase==='pack', fighting=state.phase==='fight'
   const notes=teaching()+'<div class="known">'+paths[me().sect].map(([name],i)=>me().training[i]?'<small>'+name+' · '+pathText(me().sect,i,me().training[i])+'</small>':'').join('')+(me().recovered?'<small>本场已领取二重奖励</small>':'')+'</div>'
   let body=`<div class="site-head"><h1>${f.name}</h1><span>${ages[state.round]} 岁　${state.slot+1} / 3 地　${f.wave} / ${f.count} 波</span>
-    <details><summary>${sects[me().sect]} · ${resource(me())}</summary><div class="chips">${route}</div>${f.story}${notes}</details></div>`
+    <details><summary>行程与心法</summary><div class="chips">${route}</div>${f.story}${notes}</details></div>`
   if(packing||fighting) {
     body+=`<div class="opponent">${rival(enemy.pattern)}
       <div><div class="foe-name"><b>${esc(enemy.name)}</b><span>${stats[need.attr]}均值 ≥ ${need.value}</span></div>
@@ -310,11 +301,13 @@ function render() {
   if(lastKey!==key) {
     if($('inspect').open)$('inspect').close()
     if(!lastKey || lastKey.split(':')[0]!==String(state.step))selected=[]
+    const sheetOpen=$('self-sheet')?.open
     const priorLine=Number(document.querySelector('[name=lineage]:checked')?.value||0)
     const prior=document.querySelector('input[name=sect]:checked')?.value
-    $('game').innerHTML='<div class="layout'+(state.fight?' combat':'')+'"><div><section class="panel">'+(state.fight?'':status)+lastSite()+phaseContent()+'</section></div><aside></aside></div>'
+    $('game').innerHTML='<div class="layout'+(state.fight?' combat':'')+'"><div>'+playerSheet(state,esc,itemList)+'<section class="panel">'+(state.fight?'':status)+lastSite()+phaseContent()+'</section></div><aside></aside></div>'
     const saved=document.querySelector('input[name=sect][value="'+prior+'"]:enabled')
     if(saved){saved.checked=true;$('lineages').innerHTML=lineageChoices(Number(prior),priorLine)}
+    if(sheetOpen&&$('self-sheet'))$('self-sheet').open=true
     lastKey=key
     if($('op')) $('op').onchange=()=>{$('amount').disabled=$('op').value==='0';$('amount').value=0}
     if($('invite')) $('invite').onclick=()=>$('invite').select()
@@ -325,7 +318,7 @@ function render() {
     if($('count')) updateCount()
     if(!prior)window.scrollTo(0,0)
   }
-  const side=roster()+playerPanel()+(state.log.length?'<div class="panel"><h3>江湖记录</h3><div class="log">'+state.log.map(s=>'<div>'+esc(s)+'</div>').join('')+'</div></div>':'')
+  const side=roster()+(state.log.length?'<div class="panel"><h3>江湖记录</h3><div class="log">'+state.log.map(s=>'<div>'+esc(s)+'</div>').join('')+'</div></div>':'')
   const aside=document.querySelector('aside')
   if(aside.dataset.content!==side){aside.innerHTML=side;aside.dataset.content=side}
 }
@@ -335,6 +328,10 @@ function updateCount() {
   if($('cache')) {
     const prior=$('cache').value
     $('cache').innerHTML='<option value="">不藏牌</option>'+state.stock.filter(c=>selected.includes(c.id)).map(c=>`<option value="${c.id}" ${c.id===prior?'selected':''}>${c.name}</option>`).join('')
+  }
+  if($('self-focus')){
+    if($('cache'))$('self-focus').textContent=$('cache').value?'已藏 1 张':'藏牌 0 / 1'
+    if($('partner')&&$('partner').options.length>1)$('self-focus').textContent=$('partner').value?'已选搭档':'未选搭档'
   }
   let text='已选 '+selected.length+' / '+max
   if(state.phase==='market') {
@@ -356,7 +353,6 @@ function updateCount() {
     if($('hold'))$('hold').disabled=!cards.some(c=>c.key==='art')
     if(!last&&me().sect===1&&!state.bag.some(c=>c.key==='art'))extra.push('当前没有两仪剑。若出招前有气，回风掌获胜可以补剑。')
     $('explain').textContent=explainMove(me(),cards,mode,last,n)+' '+extra.join(' ')
-    const power=powerRange(state,selected,mode)
     for(const input of document.querySelectorAll('input[name=card]')){
       const badge=input.closest('.tile').querySelector('.live-power')
       const pair=selected.length===1&&!input.checked
@@ -365,8 +361,7 @@ function updateCount() {
       badge.hidden=false
       badge.textContent=(ids.length===2?'合出共 ':'单出 ')+r.text+' 点'
     }
-    const base=cards.length?cards.reduce((sum,c)=>sum+basePower(c),0):1
-    text=(cards.length?'牌面合计 '+base:'平招 1')+' · 个人出力 '+power.text+' 点'
+    text=personalTotal(state,selected,mode)
     if(cards.some(c=>c.key==='secret')&&me().sect===0&&me().guard-mode.spend>=3)text+='（救场另计）'
   }
   if(state.phase==='pack'){
@@ -411,7 +406,8 @@ $('game').onchange=e=>{
     const label=e.target.closest('label')
     label.closest('.elective').querySelector('[data-pick]').textContent='已选 · '+label.querySelector('.face b').textContent
   }
-  if(['partner','hold','spend','relic'].includes(e.target.id))updateCount()
+  if(['partner','hold','spend','relic','cache'].includes(e.target.id))updateCount()
+  if(e.target.id==='bet')$('self-focus').textContent='撤退押 '+e.target.value+' 银'
   if(e.target.name==='card') {
     const max=state.phase==='pack'?packLimit():2
     if(e.target.checked&&selected.length>=max) {

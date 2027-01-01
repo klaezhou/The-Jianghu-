@@ -1,0 +1,53 @@
+.self-sheet{color:#f8eed4;background:linear-gradient(110deg,#163d39,#0c302f);border:1px solid #aa915c;border-radius:10px;margin:0 0 12px;overflow:hidden;box-shadow:inset 0 0 0 3px #0b292836}
+.self-sheet>summary{display:grid;grid-template-columns:50px minmax(85px,1fr) minmax(220px,1.6fr) auto auto;grid-template-areas:"seal who stats money open" "seal who stats trait open";align-items:center;gap:1px 14px;padding:11px 14px;cursor:pointer;list-style:none;font-weight:400;line-height:1.35}
+.self-sheet>summary::-webkit-details-marker{display:none}
+.self-sheet>summary:focus-visible{outline:2px solid #ffe3a1;outline-offset:-4px}
+.self-badge{grid-area:seal;display:grid;place-items:center;background:#f0d091;border:2px solid #796039;outline:1px solid #cea55f;color:#713729;border-radius:50%;aspect-ratio:1}
+.self-badge .inkart{width:100%;height:auto;margin:0}
+.self-id{grid-area:who;min-width:0}
+.self-id b,.self-id small{display:block}
+.self-id b{font:700 19px/1.4 'Songti SC',serif;overflow-wrap:anywhere}
+.self-id small,.self-focus{font-size:13px;color:#e9ca8c}
+.ability-row{grid-area:stats;display:flex;align-items:center;justify-content:space-evenly;gap:5px}
+.ability{display:flex;gap:5px;align-items:center;padding:4px 6px;border-radius:6px;font-size:14px;white-space:nowrap;color:#dce9de}
+.ability strong{font:700 23px/1.2 Georgia,serif;color:#fff2cb}
+.ability.tested{background:#f6dfaa;color:#593515}
+.ability.tested strong{color:#85391f}
+.ability em{font-weight:600;font-style:normal;font-size:11px;line-height:1.2;background:#933d23;color:white;padding:3px;border-radius:3px}
+.self-funds{grid-area:money;font-size:13px;white-space:nowrap}
+.self-funds strong{font-size:17px}
+.self-focus{grid-area:trait}
+.self-toggle{grid-area:open;color:#ffe4a9;font-size:13px;white-space:nowrap}
+.self-toggle:after{content:" ▾"}
+.self-sheet[open] .self-toggle:after{content:" ▴"}
+.self-body{padding:14px 16px;background:#fcf4df;color:#183e35;font-size:14px;border-top:1px solid #b99a62}
+.self-body p{margin:4px 0 8px}
+.self-body h3{font-size:15px;margin:6px 0;color:#883d28}
+.self-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-block:1px solid #d8c7a5;padding-block:5px}
+.self-body details{margin:6px 0 0}
+.self-body summary{cursor:pointer;font-weight:600}
+@media(max-width:1100px){
+.self-sheet>summary{grid-template-columns:38px minmax(0,1fr) auto auto;grid-template-areas:"seal who money open" "stats stats stats trait";gap:7px 10px;padding:9px 11px}
+.ability-row{justify-content:flex-start}
+.self-focus{text-align:right}
+}
+@media(max-width:600px){
+.self-sheet>summary{grid-template-columns:32px minmax(0,1fr) auto auto;gap:6px 7px;padding:8px}
+.self-id b{font-size:16px}
+.self-id small,.self-focus,.self-funds,.self-toggle{font-size:11px}
+.ability-row{gap:4px}
+.ability{font-size:12px;gap:3px;padding:2px 4px}
+.ability strong{font-size:19px}
+.self-funds strong{font-size:14px}
+.self-grid{grid-template-columns:1fr;gap:0}
+.self-sheet{margin-bottom:7px}
+}
+@media(max-width:380px){
+.self-sheet>summary{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"who money open" "stats stats trait";gap:5px}
+.self-badge{display:none}
+.ability{padding:2px;gap:2px}
+.ability-row{gap:2px}
+}
+
+.self-sheet[open]+.panel .command{position:static}
+@media(max-height:760px) and (max-width:600px){.combat .command{position:static}}
