@@ -59,7 +59,7 @@ function opening(leavers) {
   assert.equal(g.players[0].guard,3)
   assert.ok(g.players[1].charged)
   for(const [i,p] of g.players.entries())submit(p,{leave:leavers.includes(i)})
-  for(const p of g.players.filter(p=>p.active))submit(p,{ids:[p.bag[0].id]})
+  for(const p of g.players.filter(p=>p.active))submit(p,{ids:[p.bag[0].id],spend:p.sect===0?3:0})
   assert.ok(g.report.win)
   assert.equal(g.players[0].merit,3)
   assert.equal(g.players[1].merit,3)
@@ -110,7 +110,7 @@ async function run(count) {
       if(s.phase==='pack') {assert.ok(v.fight.enemy.item); d.ids=v.stock.slice(0,2).map(c=>c.id)}
       if(s.phase==='fight') d.ids=v.bag.slice(0,2).map(c=>c.id)
       if(s.phase==='retreat') {assert.ok(v.fight.next); d.leave=i===0}
-      if(s.phase==='market') d.ids=v.players[i].silver>=2?[v.market.at(-1).id]:[]
+      if(s.phase==='market') d.ids=v.players[i].silver>=v.market.at(-1).price?[v.market.at(-1).id]:[]
       const response=await submit(i,v,d)
       assert.ok(!response.error,response.error)
       if(i===0 && s.phase==='pack'){
@@ -136,3 +136,29 @@ async function run(count) {
 try {
   for(const n of [4,5,6]) await run(n)
 } finally {server.close()}
+// A wager and a cached card stay private until the retreat resolves.
+function wager(collide) {
+  const g=create('wager')
+  const send=(p,d)=>act(g,p,{step:g.step,...d})
+  for(const name of ['日','丐','峨','华'])join(g,name)
+  const [sun,beggar,healer,sword]=g.players
+  send(sun,{})
+  g.players.forEach((p,i)=>send(p,{sect:[5,3,4,2][i]}))
+  for(const p of g.players)send(p,{focus:0,op:'跳过',amount:0})
+  const saved=beggar.stock[2].id
+  for(const p of g.players)send(p,{ids:p.stock.slice(0,3).map(c=>c.id),cache:p===beggar?saved:null})
+  assert.throws(()=>send(sun,{ids:[],spend:3}))
+  send(sun,{ids:[sun.bag[1].id]})
+  send(beggar,{ids:[beggar.bag[1].id]})
+  send(healer,{ids:[healer.bag[1].id],partner:0})
+  send(sword,{ids:sword.bag.slice(0,2).map(c=>c.id)})
+  assert.equal(healer.merit,3)
+  assert.equal(sword.blades,1)
+  assert.throws(()=>send(sun,{leave:true,bet:3}))
+  send(sun,{leave:true,bet:2})
+  assert.equal(sun.silver,5)
+  send(beggar,{leave:collide});send(healer,{leave:false});send(sword,{leave:false})
+  assert.equal(sun.silver,collide?4:15)
+  if(collide)assert.ok(beggar.stock.some(c=>c.id===saved))
+}
+wager(true);wager(false)

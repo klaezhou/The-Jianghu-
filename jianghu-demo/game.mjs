@@ -1,5 +1,5 @@
 import {randomInt,randomUUID} from 'node:crypto'
-import {ages, heroes, sites, stats, sects, schools, common, resolveMove, mission, enemyBonus, patterns, enemies, treasures, books, romances, personal} from './content.mjs'
+import {ages, heroes, sites, stats, sects, schools, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, personal} from './content.mjs'
 
 const pick = array => array.length ? array[randomInt(array.length)] : undefined
 const shuffle = array => {
@@ -27,7 +27,7 @@ function contact(g) {
 }
 function loot() { return Math.random()<.5 ? prize('宝藏',pick(treasures),4) : prize('公共秘籍',pick(books),5) }
 function player(name) {
-  return {name,token:randomUUID(),sect:null,training:[0,0],merit:0,completed:false,guard:0,charged:false,share:false,steal:false,stock:[],bag:[],items:[],silver:5,bank:0,debt:0,
+  return {name,token:randomUUID(),sect:null,training:[0,0],merit:0,completed:false,guard:0,blades:0,cache:null,mode:{},bet:0,charged:false,share:false,steal:false,stock:[],bag:[],items:[],silver:5,bank:0,debt:0,
     active:false,done:false,choice:null,notice:'',lastSeen:Date.now()}
 }
 export function create(code) {
@@ -56,6 +56,8 @@ function stage(g,phase) {
   for (const p of g.players) {
     p.done=false
     p.choice=null
+    p.mode={}
+    p.bet=0
   }
 }
 function startRound(g) {
@@ -106,7 +108,7 @@ function startSite(g) {
   const [name,...stories]=sites[g.order[g.slot]]
   g.fight={name,story:pick(stories),wave:1,count:g.slot===2?3:2,silver:0,items:[],enemy:enemy(g,1),next:null}
   g.report=null
-  for(const p of g.players) Object.assign(p,{active:true,bag:[],notice:'',guard:0,charged:false,share:false,steal:false})
+  for(const p of g.players) Object.assign(p,{active:true,bag:[],notice:'',cache:null,charged:false,share:false,steal:false})
   stage(g,'pack')
 }
 function strength(g) {
@@ -133,14 +135,17 @@ function fight(g) {
   const played=group.map(p=>{
     const cards=p.bag.filter(c=>p.choice.includes(c.id))
     p.bag=p.bag.filter(c=>!p.choice.includes(c.id))
-    const move=resolveMove(p,cards,{wave:f.wave,left:g.players.length-group.length,helpers:helpers-Number(cards.length>0)})
+    const partner=g.players[p.mode.partner]
+    const partnerPlayed=!!partner?.choice?.length
+    const move=resolveStyle(p,cards,{...p.mode,partnerPlayed,wave:f.wave,left:g.players.length-group.length,helpers:helpers-Number(cards.length>0)})
     totals[e.need[0].attr]+=move.power
-    const earned=mission(p.sect,{guard:p.guard,charged:p.charged,art:cards.some(c=>c.key==='art'),
+    const earned=mission(p.sect,{guard:p.mode.spend,partnerPlayed,charged:p.charged&&!p.mode.hold,art:cards.some(c=>c.key==='art'),
       trick:cards.some(c=>c.key!=='art'),played:cards.length>0,helpers:helpers-Number(cards.length>0)})
-    Object.assign(p,{guard:move.guard,charged:move.charged,share:move.share,steal:move.steal})
-    return {name:p.name,cards,earned:!!earned,power:move.power,bond:move.bond}
+    Object.assign(p,{guard:move.guard,blades:move.blades,charged:move.charged,share:move.share,steal:move.steal})
+    const action=partner?'结伴 '+partner.name+(partnerPlayed?' · 应招':' · 落空'):p.mode.hold?'守阴':p.mode.spend?(p.sect===0?'护体':'剑意')+' −'+p.mode.spend:''
+    return {name:p.name,cards,action,income:move.income,earned:!!earned,power:move.power,bond:move.bond}
   })
-  const bonus=enemyBonus(e.pattern,helpers)
+  const bonus=enemyBonus(e.pattern,helpers,group.length)
   totals[e.need[0].attr]+=bonus
   const win=group.length>=e.min && e.need.every(n=>totals[n.attr]>=n.value*group.length)
   g.report={wave:f.wave,win,bonus,played,totals,count:group.length}
@@ -154,6 +159,7 @@ function fight(g) {
     return
   }
   group.forEach((p,i)=>{
+    if(played[i].income){p.silver+=played[i].income; note(g,p.name+' 守阴得 2 银')}
     awardMission(g,p,played[i].earned)
     const gain=Number(played[i].bond)+Number(f.wave===f.count&&played[i].cards.length>0)
     if(gain) {p.merit+=gain; note(g,p.name+' 声望＋'+gain)}
@@ -164,6 +170,12 @@ function fight(g) {
     payout(g,group,true)
     finishSite(g)
   } else { f.next=enemy(g,f.wave+1); stage(g,'retreat') }
+}
+function discardBag(p) {
+  const saved=p.bag.find(c=>c.id===p.cache)
+  if(saved)p.stock.push(saved)
+  p.cache=null
+  p.bag=[]
 }
 function payout(g,group,finish,cleared=finish) {
   const f=g.fight
@@ -185,11 +197,16 @@ function payout(g,group,finish,cleared=finish) {
     p.notice=(cleared?'通关':single?'独自撤出':'同时撤出')+' · '+amount+' 银 '+items.map(i=>i.name).join('、')
     note(g,p.name+' '+p.notice)
     p.active=false
-    p.bag=[]
+    discardBag(p)
   }
 }
 function retreat(g) {
   const leaving=active(g).filter(p=>p.choice)
+  for(const p of leaving)if(p.bet) {
+    const net=leaving.length===1&&active(g).length>1?2*p.bet:-p.bet
+    p.silver+=net
+    note(g,p.name+' 押注'+(net>0?'赚 ':'亏 ')+Math.abs(net)+' 银')
+  }
   for(const p of leaving)awardMission(g,p,mission(p.sect,{leave:true,leaving:leaving.length,remaining:active(g).length-leaving.length}))
   if(leaving.length) payout(g,leaving,leaving.length===active(g).length,false)
   g.fight.reveal='撤出：'+(leaving.map(p=>p.name).join('、')||'无人')+' ｜ 继续：'+(active(g).map(p=>p.name).join('、')||'无人')
@@ -202,7 +219,7 @@ function retreat(g) {
   else finishSite(g)
 }
 function finishSite(g) {
-  for(const p of g.players) p.bag=[]
+  for(const p of g.players) discardBag(p)
   stage(g,'result')
 }
 function startMarket(g) {
@@ -321,16 +338,28 @@ export function act(g,p,d) {
     } else if(g.phase==='supply') supply(g,p,d)
     else if(['pack','fight','market'].includes(g.phase)) {
       const allowed=g.phase==='pack'?p.stock:g.phase==='fight'?p.bag:g.market
-      const limit=g.phase==='pack'?3:2
+      const limit=g.phase==='pack'?(p.sect===3?4:3):2
       check(Array.isArray(d.ids) && d.ids.length<=limit && new Set(d.ids).size===d.ids.length &&
         d.ids.every(id=>allowed.some(i=>i.id===id)),'选择无效或超出上限')
       if(g.phase==='pack') {
+        check(d.cache==null||(p.sect===3&&d.ids.includes(d.cache)),'只能藏一张已带入的牌')
+        p.cache=d.cache??null
         p.bag=p.stock.filter(c=>d.ids.includes(c.id))
         p.stock=p.stock.filter(c=>!d.ids.includes(c.id))
+      } else if(g.phase==='fight') {
+        const {spend=0,hold=false,partner=null}=d
+        const allowedSpend=p.sect===0?[0,3,6].filter(x=>x<=p.guard):p.sect===2?[0,1,2].filter(x=>x<=p.blades):[0]
+        check(allowedSpend.includes(spend),'内力或剑意不足')
+        check(hold===false||(hold===true&&p.sect===1&&p.charged&&p.bag.some(c=>d.ids.includes(c.id)&&c.key==='art')),'守阴须蓄气并出剑')
+        check(partner===null||(p.sect===4&&Number.isInteger(partner)&&g.players[partner]?.active&&g.players[partner]!==p),'搭档须为另一位在场侠客')
+        p.mode={spend,hold,partner}
       } else if(g.phase==='market') check(bill(p,allowed.filter(i=>d.ids.includes(i.id)))<=p.silver,'现银不足')
       p.choice=d.ids
     } else if(g.phase==='retreat') {
       check(typeof d.leave==='boolean')
+      const bet=d.bet??0
+      check(bet===0||(p.sect===5&&d.leave&&active(g).length>1&&[1,2].includes(bet)&&bet<=p.silver),'押银无效')
+      p.bet=bet
       p.choice=d.leave
     }
     p.done=true
@@ -342,7 +371,7 @@ export function view(g,p) {
   const {code,phase,step,revision,round,slot,log,order,market,fight,report,points}=g
   return {code,phase,step,revision,round,slot,log,order,market,fight,report,points,
     me:g.players.indexOf(p),stock:p.stock,bag:p.bag,items:p.items,bank:p.bank,debt:p.debt,
-    choice:p.choice,notice:p.notice,base:fight?strength(g):null,
-    players:g.players.map(q=>({name:q.name,sect:q.sect,training:q.training,merit:q.merit,completed:q.completed,guard:q.guard,charged:q.charged,done:q.done,active:q.active,required:required(g,q),
+    choice:p.choice,cache:p.cache,mode:p.mode,bet:p.bet,notice:p.notice,base:fight?strength(g):null,
+    players:g.players.map(q=>({name:q.name,sect:q.sect,training:q.training,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),
       silver:q.silver,online:Date.now()-q.lastSeen<15000}))}
 }

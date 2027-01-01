@@ -11,29 +11,42 @@ const names = [
 ]
 export const heroes = names.flatMap((group,sect)=>group.split(' ').map(name=>({name,sect})))
 export const schools = [
- ['守阵','留到下一波，替队友兜底','伏魔掌','＋4，下波自动再加 3','舍身符','＋3，没人跟出时再加 3'],
+ ['守阵','留到下一波，替队友兜底','伏魔掌','＋4，波末存 3 护体，上限 6','舍身符','＋3，没人跟出时再加 3'],
  ['蓄势','空手蓄气，选好爆发时机','两仪剑','＋4，有气时再加 5 并耗气','归元诀','＋3，波末蓄气。空手也能蓄气，最多一层'],
  ['合剑','双牌抢攻，还是拆开救两场','破云剑','＋4，同出任意锦囊再加 2','剑穗','＋3，同出武功再加 3'],
  ['拾遗','等人先走，或跟着撞退','游龙杖','＋4，每名已撤者再加 2，最多加 6','分金帖','＋3，紧接着与别人同撤额外得 2 银'],
- ['同心','猜谁愿意一起出手','回风剑','＋4，恰有一位队友出牌时再加 3','同心结','＋3，恰有一位队友出牌且获胜，得 1 点声望'],
+ ['同心','猜谁愿意一起出手','回风剑','＋4，暗选的搭档出牌时再加 3','同心结','＋3，暗选的搭档出牌且获胜，得 1 点声望'],
  ['夺先','抢独功，亮出野心再决定去留','孤月斩','＋4，无队友出牌时再加 5','夺宝令','＋3，紧接着独退且有人留，额外得 3 银']
 ].map(([style,goal,art,artText,scheme,schemeText],i)=>({style,goal,art,artText,scheme,schemeText,attr:i%3}))
 export const common=[['开路烟','＋4，首波再加 2'],['追风索','＋4，第二波起再加 2'],['双飞针','＋3，同出另一张牌再加 3']]
 export const training=['精研 · 每波出武功时多加 1','巧思 · 每波出锦囊时多加 1']
-export function resolveMove(p,cards,{wave,left,helpers}) {
+export const disciplines=[
+ '护体跨地点保留。每波可消耗 3 或 6 点，等量增加出力。',
+ '先阴后阳。蓄气出剑时可改为守阴，放弃爆发，获胜得 2 银并保留气。',
+ '武功和锦囊同出攒 1 剑意，跨地点保留，上限 2。花 1 点加 3，花 2 点加 7。',
+ '每场可带四张。指定一张藏牌，若离场时没打出，便收回库存。',
+ '每波暗选一名搭档。两人一起出牌可完成目标，对方出牌还能触发本门招式。',
+ '撤出时可押最多 2 银。独退且有人留，净赚双倍押银。撞退损失押银。'
+]
+export function resolveStyle(p,cards,{wave,left,helpers,spend=0,hold=false,partnerPlayed=false}) {
   const has=k=>cards.some(c=>c.key===k)
   const art=has('art'), scheme=has('scheme'), trick=cards.some(c=>c.key!=='art')
-  let power=(p.guard||0)+(cards.length?0:1)+(art?p.training[0]:0)+(trick?p.training[1]:0)
+  let power=(cards.length?0:1)+(art?p.training[0]:0)+(trick?p.training[1]:0)
   for(const {key} of cards) power+=({art:4,scheme:3,open:wave===1?6:4,late:wave>1?6:4,pair:cards.length===2?6:3})[key]
   const s=p.sect
+  if(s===0)power+=spend
+  if(s===2)power+=[0,3,7][spend]
   if(s===0&&scheme&&!helpers)power+=3
-  if(s===1&&art&&p.charged)power+=5
+  if(s===1&&art&&p.charged&&!hold)power+=5
   if(s===2&&art&&trick)power+=2+(scheme?3:0)
   if(s===3&&art)power+=Math.min(6,left*2)
-  if(s===4&&art&&helpers===1)power+=3
+  if(s===4&&art&&partnerPlayed)power+=3
   if(s===5&&art&&!helpers)power+=5
-  return {power,guard:s===0&&art?3:0,charged:s===1&&(!cards.length||scheme||(!art&&p.charged)),
-    share:s===3&&scheme,bond:s===4&&scheme&&helpers===1,steal:s===5&&scheme}
+  return {power,guard:s===0?Math.min(6,(p.guard||0)-spend+(art?3:0)):0,
+    blades:s===2?Math.min(2,(p.blades||0)-spend+Number(art&&trick)):0,
+    income:s===1&&p.charged&&art&&hold?2:0,
+    charged:s===1&&(!cards.length||scheme||((!art||hold)&&p.charged)),
+    share:s===3&&scheme,bond:s===4&&scheme&&partnerPlayed,steal:s===5&&scheme}
 }
 export const sites = [
   ['少林后山','藏经阁外响起警钟，来人却往山下走。','石阶尽头，守山弟子拦住一伙蒙面人。'],
@@ -49,14 +62,15 @@ export const books = ['洗髓经','太玄经','无相剑谱','九转心法','天
 export const romances = ['月下同游','西窗共雨','梅林相逢','折柳相送','白首之约']
 export const personal = ['江湖故交','故人赠银','残卷合璧','钱庄分红','月下相逢','有失有得','旧友相助','失窃','山中奇遇','旧债上门']
 
-export const goals=['靠上波护阵再赢一波','消耗蓄气打出两仪剑并获胜','武功与锦囊同出并获胜','与至少一人同时撤出','恰好与一名队友出牌并获胜','独自撤出且有人继续']
+export const goals=['消耗护体并赢一波','消耗蓄气打出两仪剑并获胜','武功与锦囊同出并获胜','与至少一人同时撤出','自己与暗选搭档都出牌并胜','独自撤出且有人继续']
 export function mission(sect,c) {
   return [c.guard>0,c.charged&&c.art,c.art&&c.trick,c.leave&&c.leaving>=2,
-    c.played&&c.helpers===1,c.leave&&c.leaving===1&&c.remaining>0][sect]
+    c.played&&c.partnerPlayed,c.leave&&c.leaving===1&&c.remaining>0][sect]
 }
 
 export const patterns=['破绽','合围','静守']
-export const patternText={破绽:'恰好一人出牌，队伍＋2',合围:'至少两人出牌，队伍＋2',静守:'无人出牌，队伍＋2'}
-export function enemyBonus(pattern,count) {
-  return ({破绽:count===1,合围:count>=2,静守:count===0})[pattern]?2:0
+export const patternText={破绽:'恰好一人出牌，队伍＋2',合围:'至少两人出牌，队伍＋2',静守:'无人出牌，每位在场者贡献额外 1 点'}
+export function enemyBonus(pattern,count,n=2) {
+  if(pattern==='静守')return count===0?n:0
+  return ({破绽:count===1,合围:count>=2})[pattern]?2:0
 }

@@ -1,4 +1,4 @@
-import {ages,stats,sects,schools,sites,common,training,resolveMove,goals,patternText} from './content.mjs'
+import {ages,stats,sects,schools,sites,common,training,resolveStyle,disciplines,goals,patternText} from './content.mjs'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const roomCode=new URL(location.href).searchParams.get('room') || ''
@@ -56,7 +56,7 @@ function roster() {
   const rows=state.players.map((p,i)=>{
     const status=!p.online?'离线':state.phase==='lobby'?(i===0?'房主':'已加入'):state.phase==='end'?'已结算':p.done?'已提交':p.required?'待提交':'已撤出'
     return `<div class="member"><div class="line"><b>${esc(p.name)}${i===state.me?' · 我':''}</b><small>${status}</small></div>
-      ${p.sect===null?'':`<small>${sects[p.sect]} · ${p.silver} 银 · 声望 ${p.merit}${p.active&&p.charged?' · 有气':''}${p.active&&p.guard?' · 护阵＋3':''}</small><small class="task">${p.completed?'✓ 已完成':goals[p.sect]}</small>`}</div>`
+      ${p.sect===null?'':`<small>${sects[p.sect]} · ${p.silver} 银 · 声望 ${p.merit}${p.active&&p.charged?' · 有气':''}${p.active&&p.guard?' · 护体 '+p.guard:''}${p.blades?' · 剑意 '+p.blades:''}</small><small class="task">${p.completed?'✓ 已完成':goals[p.sect]}</small>`}</div>`
   }).join('')
   return '<div class="panel"><h3>同桌侠客　'+state.players.length+' / 6</h3>'+rows+'</div>'
 }
@@ -64,7 +64,7 @@ function playerPanel() {
   const h=school()
   if(!h)return ''
   return `<div class="panel"><div class="line"><b>${sects[me().sect]} · ${esc(me().name)}</b><small>声望 ${me().merit}</small></div>
-    <p>${h.goal}</p><small>${h.art} ${h.artText}<br>${h.scheme} ${h.schemeText}<br>精研 ${me().training[0]} · 巧思 ${me().training[1]}</small>
+    <p>${disciplines[me().sect]}</p><small>${h.art} ${h.artText}<br>${h.scheme} ${h.schemeText}<br>精研 ${me().training[0]} · 巧思 ${me().training[1]}</small>
     <p>存款 ${state.bank} · 欠款 ${state.debt}</p>
     <details><summary>手牌 ${state.stock.length} · 入场 ${state.bag.length}</summary><p>${itemList(state.stock)}</p><p>入场牌　${itemList(state.bag)}</p></details>
     <details><summary>人脉与藏品 ${state.items.length}</summary><p>${itemList(state.items)}</p></details>
@@ -81,7 +81,7 @@ function choose() {
   const list=schools.map((h,i)=>{
     const owner=state.players.find(p=>p.sect===i)
     return `<label class="choice school s${i}"><input type="radio" name="sect" value="${i}" ${owner?'disabled':''}>
-      <small>${h.style} · ${stats[h.attr]} 5</small><b>${sects[i]}</b><p>${h.goal}</p>
+      <small>${h.style} · ${stats[h.attr]} 5</small><b>${sects[i]}</b><p>${h.goal}</p><small>${disciplines[i]}</small>
       <small>武功 · ${h.art} ${h.artText}</small><small>锦囊 · ${h.scheme} ${h.schemeText}</small>
       <small class="task">师门 · ${goals[i]}</small>${owner?'<span class="tag">已收 '+esc(owner.name)+'</span>':''}</label>`
   }).join('')
@@ -104,9 +104,29 @@ function cards(list,limit) {
 function report() {
   const r=state.report
   if(!r)return ''
-  return `<div class="info"><b>第 ${r.wave} 波 · ${r.win?'获胜':'战斗失败'} · ${r.count} 人参战${r.bonus?' · 破敌＋2':''}</b>
+  return `<div class="info"><b>第 ${r.wave} 波 · ${r.win?'获胜':'战斗失败'} · ${r.count} 人参战${r.bonus?' · 破敌＋'+r.bonus:''}</b>
     <p>${stats.map((s,i)=>s+' '+(r.totals[i]/r.count).toFixed(2)).join('　')}</p>
-    ${r.played.map(q=>'<small>'+esc(q.name)+' ＋'+q.power+'　'+(q.cards.length?itemList(q.cards):'平招')+'</small><br>').join('')}</div>`
+    ${r.played.map(q=>'<small>'+esc(q.name)+(q.action?' · '+esc(q.action):'')+' ＋'+q.power+'　'+(q.cards.length?itemList(q.cards):'平招')+'</small><br>').join('')}</div>`
+}
+const packLimit=()=>me().sect===3?4:3
+function specialty() {
+  const {sect,guard,charged,blades}=me()
+  const hint='<small>'+disciplines[sect]+'</small>'
+  if(state.phase==='pack'&&sect===3)return hint+'<label for="cache">藏牌 · 先勾选要带的牌</label><select id="cache"></select>'
+  if(state.phase==='retreat'&&sect===5&&state.players.filter(p=>p.active).length>1)
+    return hint+'<label for="bet">仅撤出时下注，继续不扣钱</label><select id="bet">'+options(['不押','押 1 银 · 赢 2 / 亏 1','押 2 银 · 赢 4 / 亏 2'].slice(0,me().silver+1))+'</select>'
+  if(state.phase!=='fight')return ''
+  if(sect===0||sect===2){
+    const price=sect===0?[0,3,6].filter(n=>n<=guard):[0,1,2].filter(n=>n<=blades)
+    return hint+(price.length>1?'<label for="spend">'+(sect===0?'护体':'剑意')+'</label><select id="spend">'+price.map(n=>`<option value="${n}">${n?'消耗 '+n+' · 出力＋'+(sect===0?n:[0,3,7][n]):'保留'}</option>`).join('')+'</select>':'')
+  }
+  if(sect===1&&charged)return hint+'<label for="hold">两仪剑架势 · 选剑后生效</label><select id="hold"><option value="0">阳 · 耗气爆发</option><option value="1">阴 · 留气取银</option></select>'
+  if(sect===4)return hint+'<label for="partner">暗选搭档</label><select id="partner"><option value="">独行</option>'+state.players.map((p,i)=>p.active&&i!==state.me?`<option value="${i}">${esc(p.name)} · ${sects[p.sect]}</option>`:'').join('')+'</select>'
+  return hint
+}
+function technique() {
+  const art=state.bag.some(c=>selected.includes(c.id)&&c.key==='art')
+  return {spend:Number($('spend')?.value||0),hold:art&&$('hold')?.value==='1',partner:$('partner')?.value?Number($('partner').value):null}
 }
 function battle() {
   const f=state.fight
@@ -118,22 +138,22 @@ function battle() {
   const gap=need.value*n-state.base[need.attr]
   const preview=e=>`${esc(e.name)} · ${stats[e.need[0].attr]}均值 ≥ ${e.need[0].value} · ${e.silver} 银和${itemList([e.item])}<br><small>${e.pattern} · ${patternText[e.pattern]}</small>`
   let body='<div class="chips">'+route+'</div>'+title(`第 ${state.slot+1} / 3 地 · 第 ${f.wave} / ${f.count} 波`,f.name)+`<p class="muted">${f.story}</p>`
-  body+=`<div class="oath">${me().completed?'✓ 师门目标已成':`师门 ＋2 · ${goals[me().sect]}`}${me().charged?' · 已蓄气':''}${me().guard?' · 护阵＋3':''}</div>`
+  body+=`<div class="oath">${me().completed?'✓ 师门目标已成':`师门 ＋2 · ${goals[me().sect]}`}${me().charged?' · 已蓄气':''}${me().guard?' · 护体 '+me().guard:''}${me().blades?' · 剑意 '+me().blades:''}</div>`
   if(['pack','fight'].includes(state.phase)) {
-    body+=`<div class="info"><b>${preview(enemy)}</b><p>${n} 人合计还差 ${gap} 点${stats[need.attr]}，每人空手也出 1 点平招。护阵另计。</p></div>`
+    body+=`<div class="info"><b>${preview(enemy)}</b><p>${n} 人合计还差 ${gap} 点${stats[need.attr]}，每人空手也出 1 点平招。门派招式与破敌加成另计。</p></div>`
   }
   if(state.phase!=='result')body+='<p>暂存区　<b>'+f.silver+' 银</b>　'+itemList(f.items)+'</p>'
   if(state.phase==='pack') {
-    body+='<h3>秘密带牌</h3><p class="warn">最多三张，离场全部作废。留些牌给后面的战斗。</p>'
-    if(ready)body+=cards(state.stock,3)+'<div class="actions">'+sendButton('锁定入场牌')+'</div>'
+    body+='<h3>秘密带牌</h3><p class="warn">最多 '+packLimit()+' 张，除丐帮藏牌外，离场全部作废。</p>'
+    if(ready)body+=cards(state.stock,packLimit())+specialty()+'<div class="actions">'+sendButton('锁定入场牌')+'</div>'
   } else {
     if(state.phase==='fight'&&f.reveal)body+='<p class="forecast">'+esc(f.reveal)+'</p>'
     body+=report()
     if(state.phase==='fight'&&ready) {
-      body+='<h3>本波出牌</h3><p>最多两张，招式自动补当前所需属性。</p>'+cards(state.bag,2)+'<div class="actions">'+sendButton('确认出牌')+'</div>'
+      body+='<h3>本波出牌</h3><p>最多两张，招式自动补当前所需属性。</p>'+specialty()+cards(state.bag,2)+'<div class="actions">'+sendButton('确认出牌')+'</div>'
     } else if(state.phase==='retreat') {
       body+='<div class="forecast"><b>下一波</b>　'+preview(f.next)+'</div>'
-      if(ready)body+='<h3>撤出，还是继续？</h3><p>独退全拿。撞退只分整银，余银和物品留场。全撤则分完。末波出牌并通关另得 1 声望。</p><div class="actions"><button data-act data-leave="yes" class="danger">现在撤出</button><button data-act data-leave="no">继续迎敌</button></div>'
+      if(ready)body+='<h3>撤出，还是继续？</h3><p>独退全拿。撞退只分整银，余银和物品留场。全撤则分完。末波出牌并通关另得 1 声望。</p>'+specialty()+'<div class="actions"><button data-act data-leave="yes" class="danger">现在撤出</button><button data-act data-leave="no">继续迎敌</button></div>'
     } else if(state.phase==='result'&&ready) {
       body+='<div class="actions">'+sendButton(state.slot===2?'进入黑市':'下一地点')+'</div>'
     }
@@ -190,7 +210,11 @@ function render() {
   if(aside.dataset.content!==side){aside.innerHTML=side;aside.dataset.content=side}
 }
 function updateCount() {
-  const max=state.phase==='pack'?3:2
+  const max=state.phase==='pack'?packLimit():2
+  if($('cache')) {
+    const prior=$('cache').value
+    $('cache').innerHTML='<option value="">不藏牌</option>'+state.stock.filter(c=>selected.includes(c.id)).map(c=>`<option value="${c.id}" ${c.id===prior?'selected':''}>${c.name}</option>`).join('')
+  }
   let text='已选 '+selected.length+' / '+max
   if(state.phase==='market') {
     const cost=state.market.filter(c=>selected.includes(c.id)).reduce((n,c)=>n+c.price,0)
@@ -199,7 +223,8 @@ function updateCount() {
   if(state.phase==='fight') {
     const cards=state.bag.filter(c=>selected.includes(c.id))
     const left=state.players.filter(p=>!p.active).length
-    const values=Array.from({length:state.players.length-left},(_,helpers)=>resolveMove(me(),cards,{wave:state.fight.wave,left,helpers}).power)
+    const mode=technique()
+    const values=Array.from({length:state.players.length-left},(_,helpers)=>resolveStyle(me(),cards,{...mode,wave:state.fight.wave,left,helpers,partnerPlayed:mode.partner!==null&&helpers>0}).power)
     text+=' · 我的出力 '+Math.min(...values)+(Math.max(...values)>Math.min(...values)?'～'+Math.max(...values):'')+' 点'
   }
   $('count').textContent=text
@@ -214,8 +239,9 @@ async function refresh() {
   } catch(e) {msg(e.message);$('alert').dataset.network='1'} finally {pending=false}
 }
 $('game').onchange=e=>{
+  if(['partner','hold','spend'].includes(e.target.id))updateCount()
   if(e.target.name==='card') {
-    const max=state.phase==='pack'?3:2
+    const max=state.phase==='pack'?packLimit():2
     if(e.target.checked&&selected.length>=max) {e.target.checked=false;msg('最多选择 '+max+' 张');return}
     selected=[...document.querySelectorAll('input[name=card]:checked')].map(x=>x.value)
     updateCount()
@@ -239,7 +265,12 @@ $('game').onclick=async e=>{
     if($('training'))data.training=Number($('training').value)
   }
   if(['pack','fight','market'].includes(state.phase))data.ids=selected
-  if(state.phase==='retreat')data.leave=b.dataset.leave==='yes'
+  if(state.phase==='pack')data.cache=$('cache')?.value||null
+  if(state.phase==='fight')Object.assign(data,technique())
+  if(state.phase==='retreat') {
+    data.leave=b.dataset.leave==='yes'
+    data.bet=data.leave?Number($('bet')?.value||0):0
+  }
   busy=true
   b.disabled=true
   msg('')
