@@ -80,3 +80,15 @@ test('悟招只用亲历旧事与后来学的武功，不重写观察到的失�
   assert.equal(insights([memory],0,[{move:'落梅',age:24}],[1]).length,0)
   assert.equal(r.steps.at(-1).actor,-1)
 })
+
+test('第三手悟招保留当年同伴亲自用独门改变的第二手',()=>{
+  const g=sample({open:'回风',age:21})
+  g.players[1].secret={from:'穿云',to:'惊鸿',seen:false}
+  g.players[1].usingSecret=true
+  g.players[1].draw=null
+  const r=readChain(g)
+  assert.deepEqual(moves(r),['回风','惊鸿','照影'])
+  const memory={...events('阿禾')[1],...r,attendees:[0,1],snapshot:g}
+  const options=insights([memory],0,[{move:'落梅',age:24}],[])
+  assert.ok(options.some(o=>o.from==='照影'&&o.to==='落梅'))
+})

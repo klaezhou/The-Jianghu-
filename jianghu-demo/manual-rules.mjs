@@ -153,7 +153,10 @@ export function insights(memories,actor,books,claimed){
       const {move:from,actor:old}=m.steps[i]
       if(old===actor||old===HAZARD||to===from||m.steps.slice(0,i).some(s=>s.move===to))continue
       const replace={slot:i+1,to,actor}
-      const valid=(m.face?[m.face]:['字','花']).every(coin=>{
+      // Replacing only the last move preserves the actual second move, even
+      // when a different player's secret redirected it before this memory.
+      const valid=i===2?passes(m.id,[...m.steps.slice(0,2),{actor,move:to}],m.attendees)
+        :(m.face?[m.face]:['字','花']).every(coin=>{
         const {steps}=readChain(m.snapshot,{replace,coin})
         return steps[i]?.reason==='重演往事'&&passes(m.id,steps,m.attendees)
       })

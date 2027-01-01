@@ -1,3 +1,4 @@
+import {manualRequest} from './manual-room.mjs'
 import {escortRequest} from './escort-room.mjs'
 import {arenaRequest} from './arena-room.mjs'
 import {advanceTable} from './tempo.mjs'
@@ -10,6 +11,13 @@ import {randomInt} from 'node:crypto'
 import {create,join,act,view} from './game.mjs'
 
 const rooms=new Map()
+const manualFiles=new Map([
+  ['/manual',['manual.html','text/html']],
+  ['/manual.css',['manual.css','text/css']],
+  ['/manual-brush.ttf',['manual-brush.ttf','font/ttf']],
+  ...['hero','scenes'].map(name=>['/manual-'+name+'.jpg',['manual-'+name+'.jpg','image/jpeg']]),
+  ...['ui','view','audio'].map(name=>['/manual-'+name+'.mjs',['manual-'+name+'.mjs','text/javascript']])
+])
 const files=new Map([
   ['/escort',['escort.html','text/html']],
   ['/escort.css',['escort.css','text/css']],
@@ -72,6 +80,13 @@ function inviteOrigin(req) {
 }
 async function handle(req,res) {
   const path=req.url.split('?')[0]
+  if(req.method==='GET'&&manualFiles.has(path)){
+    const [name,type]=manualFiles.get(path)
+    return send(res,readFileSync(new URL(name,import.meta.url)),200,type)
+  }
+  if(req.method==='POST'&&['/manual/table','/manual/join','/manual/act','/manual/state'].includes(path)){
+    return send(res,{...manualRequest(path,await input(req)),inviteOrigin:inviteOrigin(req)})
+  }
   if(req.method==='GET' && files.has(path)) {
     const [data,type]=files.get(path)
     return send(res,data,200,type)
