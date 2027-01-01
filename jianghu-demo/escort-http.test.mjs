@@ -11,7 +11,7 @@ async function post(path,data,fails=false){
 const state=a=>post('state',a)
 const act=(a,round,id,fail=false,match=1)=>post('act',{...a,round,id,match},fail)
 try{
- for(const ext of ['','.css','-cards.mjs','-ui.mjs']){
+ for(const ext of ['','.css','-picker.mjs','-cards.mjs','-ui.mjs']){
   const res=await fetch(url+ext)
   assert.equal(res.status,200,ext||'/escort')
  }
@@ -80,6 +80,23 @@ try{
   assert.ok(v.players.every(p=>p.spent))
   await act(a,2,'rob',true);await act(b,2,'yin',true)
   await act(a,2,'guard');await act(b,2,'rob')
+ }
+ {
+  const a=await post('join',{size:2,school:'峨眉',combo:true})
+  const code=a.code
+  const info=await post('table',{code})
+  assert.deepEqual(info.taken,['峨眉'])
+  assert.ok(info.schools&&!info.token&&!info.players)
+  await post('join',{code,school:'峨眉'},true)
+  const b=await post('join',{code,school:'丐帮'})
+  await post('table',{code},true)
+  await act(a,0,'rob');await act(b,0,'guard')
+  await act(a,1,'net',true)
+  await act(a,1,'bond')
+  const v=await act(b,1,'net')
+  assert.deepEqual(v.history[1].awards,[12,12])
+  assert.equal(v.players[0].school,'峨眉')
+  await act(b,2,'rob',true)
  }
  console.log('夺镖 · 2～4 人联机与单人，暗选、禁抢、过期重发、并列、重开通过')
 }finally{server.close();server.closeAllConnections()}

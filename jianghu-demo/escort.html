@@ -37,6 +37,7 @@
 <header><a href="/escort"><i>武</i>武林　<small>夺镖</small></a><nav><button id="back" hidden>离桌</button><button id="help">玩法</button></nav></header>
 <main id="table"></main>
 <div id="message" role="status" hidden></div>
+<dialog id="book"><form method="dialog"><button>关闭</button></form><div id="page"></div></dialog>
 <dialog id="rules">
 <form method="dialog"><button>关闭</button></form>
 <h2>三趟镖，谁带走最多银两？</h2>
@@ -45,7 +46,13 @@
 <p>① 有人抢，也有人出回马枪，出回马枪的人平分。</p>
 <p>② 无人截，只有一人抢，他独吞整箱。</p>
 <p>③ 其余情况由护镖的人平分。没人能分就丢镖。抢过一次，无论成败，下一趟不能再抢。</p>
-<section id="skillRules">
+<section id="schoolRules">
+<h3>六派武功 · 每人只能接一次</h3>
+<p>每趟只出一张。第一张决定下趟的后招。没接就换成新牌的后招。点座位看对手可接的牌，峨眉看右边一位，末席看首席。</p>
+<p>① 先看亮出的牌面，同时变招一次。护、抢、截分别指护镖、抢镖、回马枪。「亮抢」只看最初的抢镖牌。亮抢或变成抢镖，下一趟都禁抢。</p>
+<p>② 再用变招后的行动按上面三条分赏。这批人叫基本赢家。后招可加入平分，不能跟着后来加入的人再分。丐帮天罗网和拾遗手还能按牌面捡回丢失的镖箱。</p>
+</section>
+<section id="skillRules" hidden>
 <h3>武功局 · 每人最多接招一次</h3>
 <p>下一趟可以接上一招，也可以先出别的武功，换一张后招。后招会占用当趟的出牌机会。先按上面三条判定，再让触发后招的人加入平分，无人获赏时不能救回镖银。</p>
 <p>金钟罩 → 断岳剑　抢镖被截也能分。<br>飞燕剑 → 燕返　回马枪扑空时，跟护镖者分。<br>太极镜 → 两仪剑　护镖遇到独抢成功，跟抢镖者分。</p>

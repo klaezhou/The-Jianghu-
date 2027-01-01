@@ -141,3 +141,51 @@ dialog::backdrop{background:#031013cf}
  .seat small{white-space:normal;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
  .seat strong{font-weight:700}
 }
+
+/* School selection and the public move book */
+.school-home{padding-top:0;max-width:740px}
+.school-home h1{font-size:clamp(54px,8vh,84px)}
+.school-home .tagline{font-size:17px}
+#pick{max-width:610px;margin:18px auto 16px}
+.school-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.school-grid button{display:flex;align-items:center;text-align:left;gap:10px;padding:8px;background:linear-gradient(130deg,#203a3e,#0c2127);border:1px solid #827459;border-radius:9px}
+.school-grid button[aria-pressed=true]{background:linear-gradient(110deg,#61311e,#3d2c20);border-color:#fed88b;box-shadow:0 0 16px #f4bc4b24,inset 0 0 0 2px #3a241c,inset 0 0 0 3px #be975a}
+.school-grid button:disabled{opacity:.42;filter:grayscale(1)}
+.school-grid svg{display:block;width:46%;height:62px;border-radius:5px;object-fit:cover}
+.school-grid b{font:900 20px var(--song);letter-spacing:.1em;color:var(--gold)}
+.school-grid small,.lineage small{display:block;font-size:13px;color:#c3d6d3}
+.school-tip{display:flex;gap:10px;justify-content:space-between;align-items:center;text-align:left;min-height:60px;font-size:14px;padding:11px 6px;border-bottom:1px solid #ac925366}
+.school-tip button{white-space:nowrap;min-height:34px;padding:5px 9px;color:var(--gold)}
+.scout{font-size:17px;color:var(--gold);overflow-wrap:anywhere}
+#book .clue{color:#ffdc91;margin-bottom:14px}
+#page h2{color:var(--gold)}
+.lineage{display:grid;grid-template-columns:28% auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #8b967b50;margin-top:8px}
+.lineage.available{background:#61513366;border-color:var(--gold)}
+.lineage svg{width:100%;border-radius:5px}
+.lineage b{color:#ffe0a6;font:700 17px var(--song)}
+.lineage p{font-size:14px;margin:2px 0}
+.seat em{font:normal 13px system-ui;color:var(--gold)}
+.seat[data-seat] b,.seat[data-seat] small{white-space:normal;overflow-wrap:anywhere}
+.seat[data-seat] .face{align-self:center}
+.seat[data-seat] strong{font-size:15px}
+.card .long-name{font-size:19px}
+#lock{white-space:nowrap;flex:none;width:max-content}
+@media(max-width:600px){
+ .school-home .kicker{display:none}
+ .school-home .tagline{font-size:15px}
+ .school-grid{gap:6px}
+ .school-grid button{display:block;text-align:center;padding:5px 5px 7px}
+ .school-grid svg{width:100%;height:auto;margin:auto}
+ .school-grid b{font-size:16px}
+ .school-grid small{font-size:11px}
+ .school-tip{font-size:13px;padding:8px 0}
+ #pick{margin:12px auto}
+ .school-home .long{margin:10px auto}
+ .seat[data-seat] strong{font-size:12px}
+ .seat em{display:block;font-size:11px}
+ .card .long-name,.hand:has(.special) .card .long-name{font-size:13px}
+ .command #lock{min-width:110px;font-size:14px;letter-spacing:0;padding-inline:7px}
+ .lineage{grid-template-columns:23% auto}
+ .lineage b{font-size:15px}
+}
+@media(max-width:360px){.school-grid svg{max-width:80px}.school-home h1{font-size:44px}.school-home .tagline{font-size:13px}}

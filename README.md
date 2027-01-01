@@ -1,5 +1,7 @@
 # 武林 · 六派争盟
 
+**当前短局 · 六派夺镖**　[选派试招](http://127.0.0.1:3555/escort) · [查看六派 18 条连招](jianghu-demo/README.md#六派夺镖)。每人一派，三趟一次后招。
+
 **短局试玩 · 夺镖**　[打开武功局](http://127.0.0.1:3554/escort) · [玩法与启动](jianghu-demo/README.md#夺镖--三趟短局)。每趟一张暗牌，三趟争银。可切换纯夺镖。
 
 **七轮十四战**　[打开融合版](http://127.0.0.1:3553/campaign) · [玩法与启动](jianghu-demo/README.md#七轮十四战) · [设计取舍](docs/proposals/2027-01-02-codex-seven-exchange.md)。单人默认快速入门，选派就能打。

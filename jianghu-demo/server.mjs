@@ -13,6 +13,7 @@ const rooms=new Map()
 const files=new Map([
   ['/escort',['escort.html','text/html']],
   ['/escort.css',['escort.css','text/css']],
+  ['/escort-picker.mjs',['escort-picker.mjs','text/javascript']],
   ['/escort-ui.mjs',['escort-ui.mjs','text/javascript']],
   ['/escort-cards.mjs',['escort-cards.mjs','text/javascript']],
   ['/campaign',['arena.html','text/html']],
@@ -75,7 +76,7 @@ async function handle(req,res) {
     const [data,type]=files.get(path)
     return send(res,data,200,type)
   }
-  if(req.method==='POST'&&['/escort/join','/escort/act','/escort/state'].includes(path)){
+  if(req.method==='POST'&&['/escort/table','/escort/join','/escort/act','/escort/state'].includes(path)){
     return send(res,{...escortRequest(path,await input(req)),inviteOrigin:inviteOrigin(req)})
   }
   if(req.method==='POST'&&['/arena/join','/arena/act','/arena/state'].includes(path)){
