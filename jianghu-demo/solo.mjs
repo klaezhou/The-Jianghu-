@@ -22,16 +22,23 @@ function decide(v){
   const p=v.players[v.me], f=v.fight
   switch(v.phase){
     case 'choose':
-      return {sect:pick(schools.map((_,i)=>i).filter(i=>!v.players.some(q=>q.sect===i)))}
+      return {lineage:pick([0,1]),sect:pick(schools.map((_,i)=>i).filter(i=>!v.players.some(q=>q.sect===i)))}
     case 'supply': {
       const loan=p.silver<4?Math.min(3,10-v.debt):0
-      return {form:pick([0,1]),tactic:pick([0,1,2,3,3]),op:loan?'借款':'跳过',amount:loan,focus:Math.floor(Math.random()*common.length),
+      return {form:pick([0,1]),tactic:pick([0,1,2,3,3,4,4,4,4,4]),op:loan?'借款':'跳过',amount:loan,focus:Math.random()<.62?common.length:Math.floor(Math.random()*common.length),
         training:pick([0,1,2].filter(i=>p.training[i]<2))}
     }
     case 'pack': {
       const n=Math.min(f.count,Math.ceil(v.stock.length/(3-v.slot)))
-      const ids=sample(v.stock,n+Number(p.sect===3)).map(c=>c.id)
-      return {ids,relic:pick(v.items.filter(c=>c.type==='宝藏'&&!c.used))?.id,cache:p.sect===3?ids.at(-1):null}
+      const count=n+Number(p.sect===3)
+      const hand=sample(v.stock,count)
+      const lane=v.stock.filter(c=>c.lineName)
+      if(lane.length>=2&&Math.random()<.75){
+        const pair=[lane[0],lane.find(c=>c.key!==lane[0].key)].filter(Boolean)
+        hand.splice(0,hand.length,...pair,...hand.filter(c=>!pair.includes(c)))
+      }
+      const ids=hand.slice(0,count).map(c=>c.id)
+      return {ids,relic:pick(v.items.filter(c=>c.type==='宝藏'&&!c.used))?.id,cache:p.sect===3?hand.find(c=>ids.includes(c.id)&&c.key==='line12')?.id??ids.at(-1):null}
     }
     case 'fight': {
       const last=f.wave===f.count
@@ -46,6 +53,18 @@ function decide(v){
       if(!last&&!follow&&partners.length&&Math.random()<.75){
         if(echo&&weapon)ids.splice(0,ids.length,echo.id,weapon.id)
         else if(setup)ids.splice(0,ids.length,setup.id)
+      }
+      const lane=v.bag.filter(c=>c.lineName)
+      if(lane.length&&!follow){
+        const openings=[1,2,5,7,8,11,13,15,16,18,20,22]
+        const first=lane.find(c=>c.key==='line'+openings[2*p.sect+p.lineage])
+        const jointly=[12,13,16,17,18,19,20,21,22,23].includes(Number(lane[0].key.slice(4)))
+        if(!last&&first)ids.splice(0,ids.length,...(jointly?lane.slice(0,2):[first]).map(c=>c.id))
+        else if(last&&lane.some(c=>isArt(c)||c.key==='line9')){
+          const keep=lane.find(c=>c.key==='line9')||lane.find(isArt)
+          ids.splice(0,ids.length,keep.id)
+          if(keep.key==='line10'&&v.bag.some(c=>!isArt(c)))ids.push(v.bag.find(c=>!isArt(c)).id)
+        }
       }
       const mode={spend:last?p.guard||p.blades:0,partner:p.sect===4?pick(partners)??null:null}
       if(last&&ids.length===2&&!follow&&Math.random()<.65){

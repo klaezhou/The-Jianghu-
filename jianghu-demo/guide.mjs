@@ -1,4 +1,4 @@
-import {isArt} from './content.mjs'
+import {isArt,resolveStyle} from './content.mjs'
 
 export function lesson(p){
   return [
@@ -15,6 +15,7 @@ export function preview(p,cards,mode,last,n){
   const has=k=>cards.some(c=>c.key===k)
   const empty=!cards.length
   const spend=mode.spend
+  const projected=resolveStyle({training:[0,0,0],...p},cards,{...mode,helpers:0,left:0,size:n})
   const hints=[]
   const task=p.completed?'':'，获胜即可完成师门'
   switch(p.sect){
@@ -22,16 +23,17 @@ export function preview(p,cards,mode,last,n){
       if(spend)hints.push('消耗 '+spend+' 护体，同量计入出力'+task+'。')
       else if(has('secret')&&p.guard>=3)hints.push('保留护体。若只差 1～3 点过关，自动消耗 3 点救场。')
       else hints.push('本波未消耗护体。新存的护体下波才能用。')
-      if(has('art')||has('seal'))hints.push('波末护体 '+Math.min(6,p.guard-spend+3*Number(has('art'))+3*Number(has('seal')))+' / 6。')
+      if(has('art')||has('seal')||has('line1')||has('line2'))hints.push('若其他人平招，基础结算后护体 '+projected.guard+' / 6（救场及精进另计）。')
       break
     case 1: {
-      const gain=empty||has('scheme')||has('seal')
+      const gain=empty||has('scheme')||has('seal')||has('line5')||has('line7')
       if(has('art')&&p.charged){
         hints.push(mode.hold?'阴式 · 剑力 4，保留气，胜得 2 银。未耗气，不触发师门。':'阳式 · 剑力 4＋蓄气 5，消耗一层气'+task+'。')
         if(!mode.hold&&gain)hints.push('先耗气，再重新蓄气。')
       }else if(has('art'))hints.push('出剑前无气，剑力只有 4，同出的蓄气牌不能给这剑加成。')
       if(gain&&!(p.charged&&has('art')))hints.push('波末蓄气。')
-      const charged=gain||(p.charged&&(!has('art')||mode.hold))
+      if(has('line4'))hints.push(p.charged&&!has('art')?'朝阳剑耗气，4＋6＝10 点。':'朝阳剑按基础 4 点结算。')
+      const charged=projected.charged||!!((p.mastered&1)&&!(p.usedForms&1)&&has('art'))
       if(charged)hints.push(last?'已到末波，离场清空气。':'若获胜并继续，下波有气可用。')
       else hints.push(last?'本场没有下一波。':'下波无气。')
       break
@@ -39,7 +41,7 @@ export function preview(p,cards,mode,last,n){
     case 2: {
       const pair=cards.some(isArt)&&cards.some(c=>!isArt(c))
       hints.push(pair?'武功与锦囊已配对'+task+'。':'武功和锦囊各选一张才能合剑。')
-      hints.push('波末剑意 '+Math.min(2,p.blades-spend+Number(pair)+Number(has('seal')))+' / 2。')
+      hints.push('基础结算后剑意 '+projected.blades+' / 2（精进另计）。')
       break
     }
     case 3:hints.push(last?'末波直接分奖，分金帖和顺手牵羊没有撤退时机。':'打赢后再决定去留。同撤才触发师门。');break

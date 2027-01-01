@@ -1,10 +1,11 @@
-import {decision} from './decision.mjs'
+import {lineageChoices,lineSupply,lineageBook} from './lineage-ui.mjs'
+import {decision,powerRange,powerMath} from './decision.mjs'
 import {advice,buildBook,equipment,mastery,traits} from './build-ui.mjs'
 import {links,moveName,relicText} from './builds.mjs'
 import {lesson,preview as explainMove} from './guide.mjs'
 import {art,face,rival} from './art.mjs'
 import {mountPractice} from './practice.mjs'
-import {ages,stats,sects,schools,tactics,tacticOptions,signatures,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,resolveStyle,disciplines,goals,patternText} from './content.mjs'
+import {ages,stats,sects,schools,tactics,tacticOptions,signatures,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,schoolLine,basePower,disciplines,goals,patternText} from './content.mjs'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const roomCode=new URL(location.href).searchParams.get('room') || ''
@@ -40,9 +41,9 @@ function landing() {
   $('room').textContent=''
   $('game').innerHTML=`<div class="landing"><div>
     <p class="muted">单人试局 · 2～4 人联机 · 七轮</p>
-    <h1>六派十八路</h1><div class="fan" aria-hidden="true">${[1,5,4].map(i=>tacticFace(signatures[i])).join('')}</div>
+    <h1>六派十二流</h1><div class="fan" aria-hidden="true">${[1,5,4].map(i=>tacticFace(signatures[i])).join('')}</div>
     <p>给自己取个江湖名，拜入一派。一起打赢第一波，然后暗中选去留。只有你走，满桌宝物都归你。</p>
-    <p class="muted">试试日月的「黄雀在后」。你亮出这张牌后，还有谁敢独自带钱走？</p>
+    <p class="muted">六十六式可查牌谱。选一门流派，试试它的两张专属牌。</p>
   </div><form class="panel" id="entry"><h2>进入江湖</h2>
     <label for="name">江湖名</label><input id="name" required maxlength="12" placeholder="单人可留空，默认无名侠客">
     <label for="size">试局人数</label><select id="size"><option value="2">双人对阵 · 1 名陪练</option><option value="3">三人角逐 · 2 名陪练</option><option value="4">四人争盟 · 3 名陪练</option></select>
@@ -72,7 +73,7 @@ function roster() {
   const rows=state.players.map((p,i)=>{
     const status=state.solo&&i>0?'陪练':!p.online?'离线':state.phase==='lobby'?(i===0?'房主':'已加入'):state.phase==='end'?'已结算':p.done?'已提交':p.required?'待提交':'已撤出'
     return `<div class="member"><div class="line"><b>${esc(p.name)}${i===state.me?' · 我':''}</b><small>${status}</small></div>
-      ${p.sect===null?'':`<small>${sects[p.sect]} · ${p.silver} 银 · 声望 ${p.merit}${p.active&&p.charged?' · 有气':''}${p.active&&p.guard?' · 护体 '+p.guard:''}${p.blades?' · 剑意 '+p.blades:''}</small><small class="task">${learned(p)}</small><small class="task">${traits(p)}</small><small class="task">${p.completed?'✓ 已完成':goals[p.sect]}</small>`}</div>`
+      ${p.sect===null?'':`<small>${sects[p.sect]} · ${schoolLine(p.sect,p.lineage).name} · ${p.silver} 银 · 声望 ${p.merit}${p.active&&p.charged?' · 有气':''}${p.active&&p.guard?' · 护体 '+p.guard:''}${p.blades?' · 剑意 '+p.blades:''}</small><small class="task">${learned(p)}</small><small class="task">${traits(p)}</small><small class="task">${p.completed?'✓ 已完成':goals[p.sect]}</small>`}</div>`
   }).join('')
   return '<div class="panel"><h3>同桌侠客　'+state.players.length+' / 4</h3>'+rows+'</div>'
 }
@@ -80,7 +81,7 @@ function playerPanel() {
   const h=school()
   if(!h)return ''
   return `<div class="panel"><div class="line"><b>${sects[me().sect]} · ${esc(me().name)}</b><small>声望 ${me().merit}</small></div>
-    <p>${disciplines[me().sect]}</p><small>${h.art} ${h.artText}<br>${h.scheme} ${h.schemeText}<br>${learned(me())}</small>
+    <p><b>${schoolLine(me().sect,me().lineage).name}</b> · ${schoolLine(me().sect,me().lineage).plan}</p><small>${h.art} ${h.artText}<br>${h.scheme} ${h.schemeText}<br>${learned(me())}</small>
     <p>存款 ${state.bank} · 欠款 ${state.debt}</p>
     <details><summary>手牌 ${state.stock.length} · 入场 ${state.bag.length}</summary><p>${itemList(state.stock)}</p><p>入场牌　${itemList(state.bag)}</p></details>
     <details><summary>人脉与藏品 ${state.items.length}</summary><p>${itemList(state.items)}</p></details>
@@ -98,10 +99,10 @@ function choose() {
     const owner=state.players.find(p=>p.sect===i)
     return `<label class="choice school s${i}"><input type="radio" name="sect" value="${i}" ${owner?'disabled':''}>
       ${art([2,4,0,6,3,8][i])}<small>${h.style} · ${stats[h.attr]} 5</small><b>${sects[i]}</b><p>${h.goal}</p><small>${disciplines[i]}</small>
-      <small>武功 · ${h.art} ${h.artText}</small><small>锦囊 · ${h.scheme} ${h.schemeText}</small>
-      <small>奇招 · ${signatures[i][0]}　${signatures[i][1]}</small><small class="task">师门 · ${goals[i]}</small>${owner?'<span class="tag">已收 '+esc(owner.name)+'</span>':''}</label>`
+      <small>${schoolLine(i,0).name} ／ ${schoolLine(i,1).name}</small>
+      <small class="task">师门 · ${goals[i]}</small>${owner?'<span class="tag">已收 '+esc(owner.name)+'</span>':''}</label>`
   }).join('')
-  return title('十八岁 · 初入江湖',esc(me().name)+'，拜入哪一派？')+'<p>'+(state.solo?'你先选，陪练会自动拜入其他门派。':'每派只收一人，确认后锁定。')+'每轮首次完成师门目标得 2 声望。擅长属性为 5，其余为 4。</p><div class="grid schools">'+list+'</div><div class="actions">'+sendButton('拜师入门')+'</div>'
+  return title('十八岁 · 初入江湖',esc(me().name)+'，拜入哪一派？')+'<p>'+(state.solo?'你先选，陪练会自动拜入其他门派。':'每派只收一人，确认后锁定。')+'每轮首次完成师门目标得 2 声望。擅长属性为 5，其余为 4。</p><div class="grid schools">'+list+'</div><div id="lineages"></div><div class="actions">'+sendButton('拜师入门')+'</div>'
 }
 function options(list) {return list.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')}
 function studyPanel() {
@@ -123,22 +124,12 @@ function tacticFace([name,text,key]){
   const school=signatures.findIndex(t=>t[2]===key)
   return face({name,text,key,type:'锦囊',source:sects[school]||'战术'})
 }
-const tacticsHint=[
- '愿意把护体留给全队吗？有 3 点旧护体，败了也能撑伞救牌。',
- '猜准只有一人出招的那一波。高手越肯出力，借来的招越强。',
- '把剑和剑影一起打出去。若准备立刻撤，剑影就白费了。',
- '让别人先拿走眼前的奖励。人走得越多，下一杖越重。',
- '选一个和你打算不同的人。一人拿钱退场，一人拿武功继续。',
- '先把黄雀亮在桌上。别人怕你截银，或许反倒没人敢跟你撤。'
-]
 function supply() {
-  return title('第一阶段','钱庄与补给')+mastery(me(),state.round)+teaching()+`<p>领四张本门牌，再自选一张江湖锦囊，再选一张战术牌。现银 ${me().silver}，存款 ${state.bank}，欠款 ${state.debt}。</p>
+  return title('第一阶段','钱庄与补给')+mastery(me(),state.round)+teaching()+`<p>领四张本门牌和下方两张选修牌。现银 ${me().silver}，存款 ${state.bank}，欠款 ${state.debt}。</p>
     <small>每轮办一次。黑市只收现银。借款上限 10 银，终局现银和存款抵债后，每欠 1 银扣 1 分。</small>
     <div class="grid"><div><label for="op">钱庄</label><select id="op">${options(['跳过','存入','取出','借款','还款'])}</select></div>
     <div><label for="amount">金额</label><input id="amount" type="number" min="0" max="999" value="0" disabled></div></div>
-    <h3>江湖锦囊 · 自选一张</h3><div class="deck pick">${common.map(([name,text],i)=>`<label class="tile"><input type="radio" name="focus" value="${i}" ${i===0?'checked':''}>${face({type:'锦囊',source:'江湖',key:commonKeys[i],name,text})}</label>`).join('')}</div>
-    <h3>战术牌 · 四选一</h3><p class="muted"><b>${signatures[me().sect][0]}</b>　${tacticsHint[me().sect]}</p>
-    <div class="deck plans">${tacticOptions(me().sect).map((t,i)=>`<label class="tile"><input type="radio" name="tactic" value="${i}" ${i===3?'checked':''}>${tacticFace(t)}</label>`).join('')}</div>
+    ${lineSupply(me())}
     ${studyPanel()}
     <div class="actions">${sendButton('确认补给')}</div>`
 }
@@ -158,7 +149,7 @@ function cards(list,limit) {
   const rack=cardRack(state.phase==='fight'&&state.cache?list.map(c=>c.id===state.cache?{...c,cached:true}:c):list,selected)
   if(state.phase==='market')return rack+'<p id="count"></p>'
   const fight=state.phase==='fight'
-  return `<div class="hand-head"><b>${fight?'我的手牌':'秘密带牌'} · ${list.length}</b><span>${list.length>3?'<i class="swipe">左右滑动 · </i>':''}点牌选取，再点撤回 · 最多 ${limit} 张</span></div>
+  return `<div class="hand-head"><b>${fight?'我的手牌':'秘密带牌'} · ${list.length}</b><span>${list.length>2?'<i class="swipe">左右滑动 · </i>':''}点牌选取，再点撤回 · 最多 ${limit} 张</span></div>
     ${list.length?rack:'<p class="no-cards">'+(fight?'手中无牌，可出平招。':'库存已空，可直接入场。')+'</p>'}
     <details class="suggest"><summary>联招与装备</summary><div id="advice"></div></details>`
 }
@@ -174,7 +165,7 @@ function report() {
   if(!r)return ''
   return `<div class="info"><b>第 ${r.wave} 波 · ${r.win?'获胜':'战斗失败'} · ${r.count} 人参战${r.bonus?' · 破敌＋'+r.bonus:''}</b>
     <p>${stats[r.attr]}合计 ${r.totals[r.attr]} / ${r.target} · ${r.win?'达标':'还差 '+(r.target-r.totals[r.attr])+' 点'}</p>
-    ${r.played.map(q=>'<small>'+esc(q.name)+(q.effect?' · '+esc(q.effect):'')+(q.action?' · '+esc(q.action):'')+' · 出力 '+q.power+'　'+(q.cards.length?itemList(q.cards):'平招')+'</small><br>').join('')}</div>`
+    ${r.played.map(q=>'<small>'+esc(q.name)+(q.effect?' · '+esc(q.effect):'')+(q.action?' · '+esc(q.action):'')+' · 出力 '+powerMath(q.cards,q.additions,q.power)+'　'+(q.cards.length?itemList(q.cards):'平招')+'</small><br>').join('')}</div>`
 }
 const packLimit=()=>me().sect===3?4:3
 function specialty() {
@@ -234,6 +225,16 @@ function battle() {
       if(ready)body+='<div class="forecast">当前池中有 '+f.silver+' 银、'+f.items.length+' 件物品。'+(n===1?'只有你在场，现在走可全拿，但不算独退。':state.players.length===2?'两人都撤时，每人分 '+Math.floor(f.silver/2)+' 银，物品散失。':'若恰好两人撤且有人继续，每人先分 '+Math.floor(f.silver/2)+' 银。')+'</div>'
       for(const line of state.report.played){
         const used=k=>line.cards.some(c=>c.key===k)
+        const only=state.report.played.filter(r=>r.cards.length).length===1
+        const promise=(key,condition=true)=>{
+          if(used(key)&&condition){
+            const c=line.cards.find(c=>c.key===key)
+            body+='<div class="oath">'+esc(line.name)+' · '+c.name+'　'+c.text.replace(/^＋\d+，/,'')+'</div>'
+          }
+        }
+        promise('line13');promise('line15');promise('line20',only);promise('line21',only);promise('line23')
+        promise('line22',!only)
+        promise('line17',line.partner!=null&&state.report.played.some(r=>r.name===state.players[line.partner].name&&r.cards.length))
         if(used('oriole'))body+='<div class="oath">黄雀在后 · 若'+esc(line.name)+'留下且只有一人真撤，截取独退者至多 2 银。先结算假退。</div>'
         if(used('ferry')&&line.partner!=null)body+='<div class="oath">同渡 · '+esc(line.name)+'和'+esc(state.players[line.partner].name)+'若一走一留，走者保一张普通余牌，留者得临时第二武功。</div>'
         if(used('scraps'))body+='<div class="oath">拾荒杖法 · 有人撤而'+esc(line.name)+'留下，下波可用临时游龙杖。</div>'
@@ -309,10 +310,11 @@ function render() {
   if(lastKey!==key) {
     if($('inspect').open)$('inspect').close()
     if(!lastKey || lastKey.split(':')[0]!==String(state.step))selected=[]
+    const priorLine=Number(document.querySelector('[name=lineage]:checked')?.value||0)
     const prior=document.querySelector('input[name=sect]:checked')?.value
     $('game').innerHTML='<div class="layout'+(state.fight?' combat':'')+'"><div><section class="panel">'+(state.fight?'':status)+lastSite()+phaseContent()+'</section></div><aside></aside></div>'
     const saved=document.querySelector('input[name=sect][value="'+prior+'"]:enabled')
-    if(saved)saved.checked=true
+    if(saved){saved.checked=true;$('lineages').innerHTML=lineageChoices(Number(prior),priorLine)}
     lastKey=key
     if($('op')) $('op').onchange=()=>{$('amount').disabled=$('op').value==='0';$('amount').value=0}
     if($('invite')) $('invite').onclick=()=>$('invite').select()
@@ -354,12 +356,18 @@ function updateCount() {
     if($('hold'))$('hold').disabled=!cards.some(c=>c.key==='art')
     if(!last&&me().sect===1&&!state.bag.some(c=>c.key==='art'))extra.push('当前没有两仪剑。若出招前有气，回风掌获胜可以补剑。')
     $('explain').textContent=explainMove(me(),cards,mode,last,n)+' '+extra.join(' ')
-    const mirror=cards.some(c=>c.key==='mirror')
-    const values=Array.from({length:n},(_,helpers)=>{
-      const outcomes=mode.partner===null||!helpers?[false]:helpers===n-1?[true]:[false,true]
-      return outcomes.map(partnerPlayed=>resolveStyle(me(),cards,{...mode,size:state.players.length,wave:state.fight.wave,left,helpers,partnerPlayed}).power+(mirror&&helpers===1?8:0))
-    }).flat()
-    text+=' · 我的出力 '+Math.min(...values)+(Math.max(...values)>Math.min(...values)?'～'+Math.max(...values):'')+' 点'
+    const power=powerRange(state,selected,mode)
+    for(const input of document.querySelectorAll('input[name=card]')){
+      const badge=input.closest('.tile').querySelector('.live-power')
+      const pair=selected.length===1&&!input.checked
+      const ids=pair?[selected[0],input.value]:input.checked?selected:[input.value]
+      const r=powerRange(state,ids,{...mode,hold:ids.some(id=>state.bag.find(c=>c.id===id)?.key==='art')&&$('hold')?.value==='1'})
+      badge.hidden=false
+      badge.textContent=(ids.length===2?'合出共 ':'单出 ')+r.text+' 点'
+    }
+    const base=cards.length?cards.reduce((sum,c)=>sum+basePower(c),0):1
+    text=(cards.length?'牌面合计 '+base:'平招 1')+' · 个人出力 '+power.text+' 点'
+    if(cards.some(c=>c.key==='secret')&&me().sect===0&&me().guard-mode.spend>=3)text+='（救场另计）'
   }
   if(state.phase==='pack'){
     const picked=state.stock.filter(c=>selected.includes(c.id))
@@ -372,7 +380,8 @@ function updateCount() {
       '想和搭档共同出手，记得带一张能打的牌。',
       '假退帖用来拦截，夺宝令奖励真撤。'
     ][me().sect]
-    text+=' · '+(have('scout')?'锁定后可私看第二波。':tip)
+    const l=schoolLine(me().sect,me().lineage)
+    text+=' · '+(picked.some(c=>c.lineName)?l.example:have('scout')?'锁定后可私看第二波。':tip)
   }
   if($('slots')){
     const hand=state.phase==='fight'?state.bag:state.stock
@@ -394,6 +403,14 @@ async function refresh() {
   } catch(e) {msg(e.message);$('alert').dataset.network='1'} finally {pending=false}
 }
 $('game').onchange=e=>{
+  if(e.target.name==='sect'){
+    $('lineages').innerHTML=lineageChoices(Number(e.target.value))
+    $('lineages').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  }
+  if(['focus','tactic'].includes(e.target.name)){
+    const label=e.target.closest('label')
+    label.closest('.elective').querySelector('[data-pick]').textContent='已选 · '+label.querySelector('.face b').textContent
+  }
   if(['partner','hold','spend','relic'].includes(e.target.id))updateCount()
   if(e.target.name==='card') {
     const max=state.phase==='pack'?packLimit():2
@@ -432,6 +449,7 @@ $('game').onclick=async e=>{
     const h=document.querySelector('input[name=sect]:checked')
     if(!h)return msg('请先选择门派')
     data.sect=Number(h.value)
+    data.lineage=Number(document.querySelector('[name=lineage]:checked').value)
   }
   if(state.phase==='supply') {
     if(state.round===1)data.form=Number(document.querySelector('[name=form]:checked').value)
@@ -463,7 +481,7 @@ $('game').onclick=async e=>{
   } catch(e){msg(e.message)} finally {b.disabled=false;busy=false}
 }
 $('book').onclick=()=>{
-  $('catalog').innerHTML='<h3>本门奇招 · 每派独有一张</h3><div class="deck">'+signatures.map(tacticFace).join('')+'</div>'+buildBook()+schools.map((h,i)=>'<h3>'+sects[i]+'</h3><div class="deck">'+[h.art,h.scheme,variants[i][0],variants[i][2]].map((name,j)=>face({name,text:[h.artText,h.schemeText,variants[i][1],variants[i][3]][j],type:j%2?'锦囊':'武功',key:['art','scheme','secret','seal'][j],source:sects[i]})).join('')+'</div>').join('')+'<h3>江湖锦囊</h3><div class="deck">'+common.map(([name,text],i)=>face({name,text,key:commonKeys[i],source:'江湖',type:'锦囊'})).join('')+'</div>'
+  $('catalog').innerHTML=lineageBook()+'<h3>本门奇招 · 每派独有一张</h3><div class="deck">'+signatures.map(tacticFace).join('')+'</div>'+buildBook()+schools.map((h,i)=>'<h3>'+sects[i]+'</h3><div class="deck">'+[h.art,h.scheme,variants[i][0],variants[i][2]].map((name,j)=>face({name,text:[h.artText,h.schemeText,variants[i][1],variants[i][3]][j],type:j%2?'锦囊':'武功',key:['art','scheme','secret','seal'][j],source:sects[i]})).join('')+'</div>').join('')+'<h3>江湖锦囊</h3><div class="deck">'+common.map(([name,text],i)=>face({name,text,key:commonKeys[i],source:'江湖',type:'锦囊'})).join('')+'</div>'
   $('catalog').innerHTML+='<h3>战术牌</h3><div class="deck">'+tactics.map(tacticFace).join('')+'</div>'
   $('codex').showModal()
 }

@@ -48,18 +48,29 @@ export function resolveStyle(p,cards,{wave,size=4,left,helpers,spend=0,hold=fals
   const has=k=>cards.some(c=>c.key===k)
   const art=has('art'), scheme=has('scheme'), trick=cards.some(c=>!isArt(c))
   let power=cards.length?0:1
-  for(const {key} of cards) power+=({scout:2,escape:2,duel:3,art:4,scheme:3,open:4,late:4,pair:3,shelter:2,mirror:1,echo:2,scraps:2,ferry:2,oriole:2,secret:4,seal:3,finish:3,solo:2,crowd:3,salvage:3,stay:3,purse:2})[key]
+  for(const c of cards)power+=basePower(c)
+  const additions=[]
+  const add=(name,value)=>{
+    if(value){power+=value;additions.push([name,value])}
+  }
+  const solo=cards.length===1
+  const dawn=has('line4')&&p.charged&&!art
+  if(has('line0')&&spend>=3)add('降魔杵',4)
+  if(dawn)add('朝阳剑耗气',6)
+  if(!cards.length&&p.previous?.includes('line7'))add('龟息诀',5)
+  if(has('line9')&&solo&&p.previous?.length===1&&isArt({key:p.previous[0]}))add('燕返',5)
+  if(has('line18')&&partner!=null&&!partnerPlayed)add('拂尘',5)
   const s=p.sect
   const seal=has('seal')
-  if(s===0)power+=spend
-  if(s===2)power+=[0,3,7][spend]
-  if(s===0&&scheme&&!helpers)power+=3
-  if(s===1&&art&&p.charged&&!hold)power+=5
-  if(s===2&&art&&trick)power+=2
-  if(s===2&&scheme&&cards.some(isArt))power+=3
-  if(s===3&&art)power+=Math.min(6,left*2)
-  if(s===4&&art&&partnerPlayed)power+=3
-  if(s===5&&art&&!helpers)power+=5
+  if(s===0)add('护体',spend)
+  if(s===2)add('剑意',[0,3,7][spend])
+  if(s===0&&scheme&&!helpers)add('舍身符',3)
+  if(s===1&&art&&p.charged&&!hold)add('两仪剑耗气',5)
+  if(s===2&&art&&trick)add('破云剑合招',2)
+  if(s===2&&scheme&&cards.some(isArt))add('剑穗',3)
+  if(s===3&&art)add('游龙杖',Math.min(6,left*2))
+  if(s===4&&art&&partnerPlayed)add('回风剑',3)
+  if(s===5&&art&&!helpers)add('孤月斩',5)
   const empty=!cards.length
   const hits=[
     [scheme&&cards.length===1,empty&&spend>0],
@@ -71,12 +82,12 @@ export function resolveStyle(p,cards,{wave,size=4,left,helpers,spend=0,hold=fals
   ][s]
   const route=hits.findIndex((hit,i)=>hit&&p.training[i])
   const level=route<0?0:p.training[route]
-  power+=2*level
+  if(level)add(paths[s][route][0],2*level)
   const effect=level?paths[s][route][0]+' ＋'+2*level:''
-  return {power,effect,bait:s===5&&seal,stay:has('stay'),recover:level===2&&!p.recovered,guard:s===0?Math.min(6,(p.guard||0)-spend+(art?3:0)+(seal?3:0)):0,
-    blades:s===2?Math.min(2,(p.blades||0)-spend+Number((art||has('secret'))&&trick)+Number(seal)):0,
+  return {power,additions,effect,bait:s===5&&(seal||has('line22')&&helpers>0),stay:has('stay'),recover:level===2&&!p.recovered,guard:has('line1')&&solo?6:s===0?Math.min(6,(p.guard||0)-spend+(art?3:0)+(seal?3:0)+(has('line2')&&helpers<size-left-1?3:0)):0,
+    blades:has('line11')&&solo?2:s===2?Math.min(2,(p.blades||0)-spend+Number(cards.some(isArt)&&trick)+Number(seal)):0,
     income:(s===1&&p.charged&&art&&hold?2:0),
-    charged:s===1&&(!cards.length||scheme||seal||((!art||hold)&&p.charged)),
+    charged:s===1&&(!cards.length||scheme||seal||has('line5')||has('line7')||((!art||hold)&&!dawn&&p.charged)),
     share:s===3&&scheme,bond:s===4&&scheme&&partnerPlayed,steal:s===5&&scheme}
 }
 export const sites = [
@@ -118,7 +129,7 @@ export const variants=[
 export const commonKeys=['open','late','pair','finish','solo','crowd','salvage','stay','purse']
 common.push(['封山令','＋3，末波通关时，将一件额外宝藏放入公池。同波限一次'],['替身纸人','＋2，战败收回所有未打出的牌'],['连环弩','＋3，两名队友出牌（双人局一名）且胜，下一波获得双飞针'],
  ['回燕镖','＋3，胜后飞回手中，下一波可再打。离场消失'],['压阵旗','＋3，全员继续则给所有在场者发一张临时开路烟'],['押镖契','＋2，本场坚持到通关才得一件人脉，撤退或失败作废。每场一次'])
-export const isArt=c=>['art','secret'].includes(c.key)
+export const isArt=c=>['art','secret'].includes(c.key)||(/^line\d+$/.test(c.key)&&Number(c.key.slice(4))%2===0)
 export const encounters=[
  ['渡口故人','旧友要走水路，托你照看行囊。','收下盘缠','得 4 银','护送一程','付 2 银，结交一位人脉',2,'friend'],
  ['花灯夜市','一盏莲灯漂到了脚边。','摆摊卖灯','得 3 银','共游长街','付 1 银，得一段姻缘',1,'love'],
@@ -148,3 +159,57 @@ export const signatures=[
  ['黄雀在后','＋2，你留下且恰有一人真撤，从他分到的池银中截取至多 2 银','oriole']
 ]
 export const tacticOptions=sect=>[...tactics,signatures[sect]]
+
+// A pair of electives per lineage. Tuple order is stable for saved card keys.
+export const lineages=[
+ ['金刚流','先单出铸钟诀，再把护体砸进降魔杵。','铸钟诀 → 降魔杵，花 3 护体',
+  ['降魔杵',3,'主动耗至少 3 护体，额外出力 ＋4'],
+  ['铸钟诀',2,'单出时，波末护体补满至 6']],
+ ['渡厄流','替空手的同伴挡一波，再用护体护住全队余牌。','渡厄掌 → 护心灯，花 3 护体',
+  ['渡厄掌',4,'有队友平招，波末存 3 护体，上限 6'],
+  ['护心灯',2,'主动耗护体且胜，每名在场者保护 1 张普通余牌']],
+ ['纯阳流','先点火再爆发。同波两把剑只能用一份气。','点火诀 → 临时朝阳剑',
+  ['朝阳剑',4,'有气耗气再加 6。与两仪剑同出时此招不耗气也不加力'],
+  ['点火诀',2,'波末蓄气。胜后下波得临时朝阳剑']],
+ ['归藏流','留气换银，敢在下一波空手才能吃满回报。','龟息诀 → 平招 → 沧浪掌',
+  ['沧浪掌',4,'出招前有气且胜，得 2 银。此掌不耗气'],
+  ['龟息诀',3,'波末蓄气，紧接下一波平招额外出力 ＋5']],
+ ['快剑流','拆开打，一波出一招。临时飞燕可以再次飞回。','飞燕剑 → 燕返，分两波单出',
+  ['飞燕剑',4,'单出且胜，下波得一张临时飞燕剑'],
+  ['燕返',3,'上波只出一门武功且本波单出，出力 ＋5']],
+ ['重剑流','先收剑，再花两层剑意合剑，把锦囊带回来。','磨剑石 → 断岳剑 ＋ 剑穗',
+  ['断岳剑',4,'耗 2 剑意且胜，收回同出的非临时锦囊'],
+  ['磨剑石',2,'单出时，波末剑意补满至 2']],
+ ['游商流','藏牌打出去也能回来。找人一起撤，多结交一位人脉。','把讨酒棍藏好，配分账簿同撤',
+  ['讨酒棍',3,'若此牌是藏牌，打出且胜仍收回库存'],
+  ['分账簿',2,'胜后立刻与人同撤，另结交 1 位人脉']],
+ ['拾遗流','等别人带钱离场，独自迎敌也有后手。','百衲袋 → 临时赶狗棒',
+  ['赶狗棒',4,'已有队友撤出且胜，收回 1 张同出的普通锦囊'],
+  ['百衲袋',2,'有人真撤而你留，下波得临时赶狗棒和分金帖']],
+ ['双剑流','赌搭档愿意出手，还敢跟你一起留下。','比翼剑 ＋ 并蒂莲 → 双方留场',
+  ['比翼剑',4,'搭档出牌且胜，下波双方各得临时双飞针'],
+  ['并蒂莲',2,'搭档出牌且胜，紧接着两人都留，各得 2 银']],
+ ['守望流','专挑想省牌的搭档。你承担眼前压力，换他下波出手。','拂尘 ＋ 长明灯，搭档平招',
+  ['拂尘',3,'暗选的搭档平招，出力 ＋5'],
+  ['长明灯',2,'搭档平招且胜，下波你得临时并肩剑，他得临时双飞针']],
+ ['孤锋流','挑别人都想省牌的时机出刀，然后决定独退还是追击。','残月刃 ＋ 夜行衣 → 独退',
+  ['残月刃',4,'仅你出牌且胜，随即独退且有人留，另得 1 人脉'],
+  ['夜行衣',2,'若只有你出牌且胜，真撤收回全部普通余牌，留下得临时截月刀']],
+ ['设局流','故意引人跟出，亮出假退威胁，再赌全桌不敢走。','钩月刀 ＋ 空城计 → 无人真撤',
+  ['钩月刀',4,'有人跟出且胜，允许花 1 银假退'],
+  ['空城计',2,'本波胜后若无人真撤，自动接镖，通关得 1 人脉，不叠加']]
+].map(([name,plan,example,weapon,trick])=>({name,plan,example,cards:[weapon,trick]}))
+
+export const lineCards=lineages.flatMap((l,i)=>l.cards.map(([name,power,rule],j)=>({
+  name,key:'line'+(2*i+j),type:j?'锦囊':'武功',source:sects[Math.floor(i/2)],lineName:l.name,
+  basePower:power,text:'＋'+power+'，'+rule
+})))
+export const schoolLine=(sect,lineage)=>lineages[sect*2+lineage]
+export const electives=(sect,lineage)=>lineCards.slice(sect*4+lineage*2,sect*4+lineage*2+2)
+const powers=Object.fromEntries([
+  ...common.map(([name,text],i)=>[commonKeys[i],text]),
+  ...tactics.map(([,text,key])=>[key,text]),...signatures.map(([,text,key])=>[key,text]),
+  ['art',schools[0].artText],['scheme',schools[0].schemeText],['secret',variants[0][1]],['seal',variants[0][3]],
+  ...lineCards.map(c=>[c.key,c.text])
+].map(([key,text])=>[key,Number(text.match(/^＋(\d+)/)[1])]))
+export function basePower(c){return powers[c.key]}

@@ -8,7 +8,7 @@ function duel(sect,focus=0){
  const send=(p,d)=>act(g,p,{...d,step:g.step})
  send(a,{});send(a,{sect});send(b,{sect:sect===0?3:0})
  const pick={training:2,focus,tactic:3,op:'跳过',amount:0}
- assert.throws(()=>send(a,{...pick,tactic:4}))
+ assert.throws(()=>send(a,{...pick,tactic:5}))
  send(a,pick);send(b,pick)
  assert.equal(a.stock.length,6)
  assert.equal(a.stock[5].name,signatures[sect][0])

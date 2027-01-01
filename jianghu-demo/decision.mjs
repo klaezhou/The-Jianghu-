@@ -1,4 +1,4 @@
-import {enemyBonus,resolveStyle,mission,isArt} from './content.mjs'
+import {basePower,enemyBonus,resolveStyle,mission,isArt} from './content.mjs'
 
 export const spare=(bag,cache)=>bag.find(c=>!c.temporary&&!c.protected&&c.id!==cache)
 
@@ -25,12 +25,26 @@ export function forecast(v,ids,mode={}){
     trick:cards.some(c=>!isArt(c)),played:cards.length>0,partnerPlayed:false})
   return {...chosen,delta:chosen.margin-plain.margin,saved:saved?.name,last,missionReady}
 }
+export function powerMath(cards,additions,total){
+  const base=cards.length?cards.map(c=>basePower(c)).join('＋'):'平招 1'
+  return base+additions.map(([label,n])=>' ＋ '+label+' '+n).join('')+' ＝ '+total
+}
 export function decision(v,ids,mode){
   const {margin,delta,bonus,saved,last,rescue,move,missionReady}=forecast(v,ids,mode)
   const p=v.players[v.me], alone=v.players.filter(q=>q.active).length===1
   const result=margin<0?'还差 '+(-margin)+' 点':margin?'超出 '+margin+' 点':'刚好达标'
   const info=[]
+  const cards=v.bag.filter(c=>ids.includes(c.id))
+  if(move.additions.length||cards.length>1)info.push(powerMath(cards,move.additions,move.power))
+
   const has=k=>v.bag.some(c=>ids.includes(c.id)&&c.key===k)
+  if(has('line1')&&ids.length===1)info.push('波末护体 6')
+  if(has('line11')&&ids.length===1)info.push('波末剑意 2')
+  if(has('line10')&&mode.spend===2&&cards.some(c=>!isArt(c)&&!c.temporary))info.push('胜后收回同出锦囊')
+  if(has('line12')&&ids.includes(v.cache))info.push('胜后收回藏棍')
+  if(has('line4')&&has('art'))info.push('双剑同出，朝阳剑只出 4 点')
+  if(last&&cards.some(c=>[5,7,8,13,15,16,17,19,20,21,22,23].some(i=>c.key==='line'+i)))info.push('末波无下波赠牌或去留奖励')
+  if(p.sect===4&&mode.partner==null&&cards.some(c=>c.lineName))info.push('未选搭档，无法配合')
   if(has('mirror'))info.push(alone?'独守无处借力':'恰一名队友出牌才借力，至多 8 点')
   if(has('shelter'))info.push(p.guard-mode.spend>=3?'败则耗 3 护体保全队余牌':'旧护体不足，无法护队')
   if(has('late'))info.push(v.players.some(q=>!q.active)?'通关可领镖赏':'尚无人撤，不能接镖')
@@ -43,8 +57,8 @@ export function decision(v,ids,mode){
     if(has('oriole'))info.push('留下截独退者至多 2 银')
     if(has('scraps'))info.push('有人撤而你留，得游龙杖')
   }
-  if(ids.length||mode.spend)info.push('比平招 '+(delta>0?'＋':'')+delta)
-  if(bonus)info.push(v.fight.enemy.pattern+' ＋'+bonus)
+  if(ids.length||mode.spend)info.push('全队比平招'+(delta===0?'不变':(delta>0?'多 ':'少 ')+Math.abs(delta)+' 点'))
+  if(bonus)info.push('已含'+v.fight.enemy.pattern+' ＋'+bonus)
   if(rescue)info.push('护法救场 −3 护体')
   if(missionReady)info.push('胜则师门 ＋2 声望')
   if(last&&ids.length)info.push('通关 ＋1 声望')
@@ -56,4 +70,22 @@ export function decision(v,ids,mode){
     info.push('手中余 '+rest+' 张')
   }
   return '<div class="readout '+(margin<0?'short':'clear')+'"><div>'+(alone?'独守': '若队友都平招且不花资源')+'　<b>'+result+'</b></div><small>'+info.join(' · ')+'</small></div>'
+}
+
+// Bounds across public scenarios. The mirror cannot borrow more than eight.
+// Rescue depends on the team's exact shortfall and is reported separately.
+export function powerRange(v,ids,mode={}){
+  const p=v.players[v.me], n=v.players.filter(q=>q.active).length
+  const cards=v.bag.filter(c=>ids.includes(c.id))
+  const values=[]
+  for(let helpers=0;helpers<n;helpers++){
+    const partners=mode.partner==null||helpers===0?[false]:helpers===n-1?[true]:[false,true]
+    for(const partnerPlayed of partners){
+      const move=resolveStyle(p,cards,{...mode,size:v.players.length,wave:v.fight.wave,left:v.players.length-n,helpers,partnerPlayed})
+      values.push(move.power)
+      if(helpers===1&&cards.some(c=>c.key==='mirror'))values.push(move.power+8)
+    }
+  }
+  const min=Math.min(...values),max=Math.max(...values)
+  return {min,max,text:min===max?String(min):min+'～'+max}
 }

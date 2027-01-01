@@ -1,7 +1,7 @@
-import {spare} from './decision.mjs'
+import {spare,powerMath} from './decision.mjs'
 import {collect,needsNext} from './builds.mjs'
 import {randomInt,randomUUID} from 'node:crypto'
-import {ages, tactics, tacticOptions, heroes, sites, stats, sects, schools, paths, studyRounds, exitGift, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, encounters, variants, commonKeys, isArt} from './content.mjs'
+import {ages, electives, lineCards, tactics, tacticOptions, heroes, sites, stats, sects, schools, paths, studyRounds, exitGift, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, encounters, variants, commonKeys, isArt} from './content.mjs'
 
 const pick = array => array.length ? array[randomInt(array.length)] : undefined
 const shuffle = array => {
@@ -17,6 +17,7 @@ function check(ok,msg='操作无效，请重新选择') {
   if (!ok) throw new Error(msg)
 }
 function card(key,index) {
+  if(key.startsWith('line'))return {...lineCards[Number(key.slice(4))],id:randomUUID()}
   const school=schools[index]
   const [name,text]=key==='common'?common[index]:key==='secret'?variants[index].slice(0,2):
     key==='seal'?variants[index].slice(2):[school[key],school[key+'Text']]
@@ -30,7 +31,7 @@ function contact(g) {
 }
 function loot() { return Math.random()<.5 ? prize('宝藏',pick(treasures),4) : prize('公共秘籍',pick(books),5) }
 function player(name) {
-  return {name,mastered:0,usedForms:0,previous:[],relic:null,events:shuffle(indices(encounters.length)),event:null,token:randomUUID(),sect:null,training:[0,0,0],recovered:false,merit:0,completed:false,guard:0,blades:0,cache:null,mode:{},bet:0,charged:false,share:false,steal:false,stock:[],bag:[],items:[],silver:5,bank:0,debt:0,
+  return {name,lineage:null,mastered:0,usedForms:0,previous:[],relic:null,events:shuffle(indices(encounters.length)),event:null,token:randomUUID(),sect:null,training:[0,0,0],recovered:false,merit:0,completed:false,guard:0,blades:0,cache:null,mode:{},bet:0,charged:false,share:false,steal:false,stock:[],bag:[],items:[],silver:5,bank:0,debt:0,
     active:false,done:false,choice:null,notice:'',lastSeen:Date.now()}
 }
 export function create(code) {
@@ -84,11 +85,12 @@ function startRound(g) {
   stage(g,'supply')
 }
 function supply(g,p,d) {
-  check(Number.isInteger(d.focus)&&common[d.focus],'请选择江湖锦囊')
+  const [weapon,trick]=electives(p.sect,p.lineage)
+  check(Number.isInteger(d.focus)&&(d.focus===common.length||common[d.focus]),'请选择江湖锦囊')
   if(studying(g))check([0,1,2].includes(d.training)&&p.training[d.training]<2,'请选择修习方向')
   if(g.round===1)check([0,1].includes(d.form??0),'请选择要精进的武功')
   const tactic=d.tactic??0
-  check(Number.isInteger(tactic)&&tacticOptions(p.sect)[tactic],'请选择战术牌')
+  check(Number.isInteger(tactic)&&(tactic===4||tacticOptions(p.sect)[tactic]),'请选择战术牌')
   const amount=d.amount
   check(Number.isSafeInteger(amount) && amount>=0 && amount<=999,'金额须为 0～999 的整数')
   if (d.op==='存入') {
@@ -110,9 +112,9 @@ function supply(g,p,d) {
   } else check(d.op==='跳过' && amount===0)
   if(g.round===1)p.choice=d.form??0
   if(studying(g))p.choice=d.training
-  const [name,text,key]=tacticOptions(p.sect)[tactic]
-  p.stock.push(card('art',p.sect),card('scheme',p.sect),card('common',d.focus),
-    card('secret',p.sect),card('seal',p.sect),{id:randomUUID(),source:tactic===3?sects[p.sect]:'战术',type:'锦囊',name,text,key})
+  const [name,text,key]=tacticOptions(p.sect)[tactic]??[]
+  p.stock.push(card('art',p.sect),card('scheme',p.sect),d.focus===common.length?card(weapon.key):card('common',d.focus),
+    card('secret',p.sect),card('seal',p.sect),tactic===4?card(trick.key):{id:randomUUID(),source:tactic===3?sects[p.sect]:'战术',type:'锦囊',name,text,key})
 }
 function enemy(g,wave) {
   const attr=(g.order[g.slot]+wave-1)%3
@@ -170,13 +172,14 @@ function fight(g) {
     const action=partner?'结伴 '+partner.name+(partnerPlayed?' · 应招':' · 落空'):p.mode.hold?'守阴':p.mode.spend?(p.sect===0?'护体':'剑意')+' −'+p.mode.spend:''
     const stance=p.sect!==1?'':cards.some(c=>c.key==='art')?
       (!hadQi?'出剑时无气 · 普通两仪剑':p.mode.hold?'阴式 · 保留蓄气':'阳式 · 已耗气'):''
-    return {name:p.name,cards,action:stance||action,reserves,effect:move.effect,recover:move.recover,income:move.income,earned:!!earned,power:move.power,bond:move.bond,partner:cards.some(c=>c.key==='ferry')?p.mode.partner:null}
+    return {name:p.name,hadQi,cards,additions:move.additions,action:stance||action,reserves,effect:move.effect,recover:move.recover,income:move.income,earned:!!earned,power:move.power,bond:move.bond,partner:cards.some(c=>['ferry','line17'].includes(c.key))?p.mode.partner:null}
   })
   // The mirror borrows only printed moves and school modifiers, before team bonuses or rescue.
   const mirror=played.find(line=>line.cards.some(c=>c.key==='mirror'))
   if(mirror&&helpers===2){
     const peer=played.find(line=>line!==mirror&&line.cards.length)
     const borrowed=Math.min(8,peer.power)
+    mirror.additions.push(['借力打力',borrowed])
     mirror.power+=borrowed
     totals[e.need[0].attr]+=borrowed
     mirror.effect=[mirror.effect,'借力打力 · 借'+peer.name+' '+borrowed+' 点'].filter(Boolean).join(' · ')
@@ -187,9 +190,10 @@ function fight(g) {
   const monk=group.findIndex((p,i)=>p.sect===0&&played[i].reserves>=3&&played[i].cards.some(c=>c.key==='secret'))
   if(monk>=0&&gap>0&&gap<=3){
     const p=group[monk]
-    const restored=played[monk].cards.some(c=>c.key==='art'||c.key==='seal')
+    const restored=played[monk].cards.some(c=>c.key==='art'||c.key==='seal'||c.key==='line2'&&helpers<group.length)
     p.guard=Math.min(6,played[monk].reserves-3+(restored?3:0))
     totals[e.need[0].attr]+=3
+    played[monk].additions.push(['护法救场',3])
     played[monk].power+=3
     played[monk].effect='金刚护法救场 · 护体 −3'
     played[monk].earned=true
@@ -201,13 +205,13 @@ function fight(g) {
   note(g,summary)
   if(g.solo)for(const line of played){
     const cards=line.cards.map(c=>c.name).join('＋')||'平招'
-    g.recap.push(line.name+' · '+cards+' · 出力 '+line.power+(line.action?' · '+line.action:''))
+    g.recap.push(line.name+' · '+cards+' · 出力 '+powerMath(line.cards,line.additions,line.power)+(line.action?' · '+line.action:''))
   }
   if(!win) {
     const umbrella=played.findIndex(q=>q.reserves>=3&&q.cards.some(c=>c.key==='shelter'))
     if(umbrella>=0){
       const p=group[umbrella],line=played[umbrella]
-      const gained=line.cards.some(c=>c.key==='art'||c.key==='seal')?3:0
+      const gained=line.cards.some(c=>c.key==='art'||c.key==='seal'||c.key==='line2'&&helpers<group.length)?3:0
       p.guard=Math.min(6,line.reserves-3+gained)
       line.effect='众生伞 · 耗 3 护体，全队保住普通余牌'
       note(g,p.name+' '+line.effect)
@@ -296,6 +300,21 @@ function fight(g) {
     const protect=q=>{
       const c=q.bag.find(x=>!x.temporary&&!x.protected&&x.id!==q.cache)
       if(c){c.protected=true;reward(q.name+' 护住'+c.name)}
+    }
+    if(has('line3')&&p.mode.spend)for(const q of group)protect(q)
+    if(has('line5'))next(p,card('line4'))
+    if(has('line6')&&line.hadQi){p.silver+=2;reward('沧浪掌 · 得 2 银')}
+    if(has('line8')&&keys.length===1)next(p,card('line8'))
+    if((has('line10')&&p.mode.spend===2)||(has('line14')&&group.length<g.players.length))learn(p,trick)
+    if(has('line12'))learn(p,line.cards.find(c=>c.key==='line12'&&c.id===p.cache))
+    if(other>=0){
+      const mate=group[other]
+      if(has('line16')&&played[other].cards.length){
+        next(p,card('common',2));next(mate,card('common',2))
+      }
+      if(has('line19')&&!played[other].cards.length){
+        next(p,card('secret',4));next(mate,card('common',2))
+      }
     }
     for(const effect of collect(p,keys)){
       const {name,action,bit}=effect
@@ -446,6 +465,21 @@ function retreat(g) {
       gifts.push(p.name+' 拾荒得临时游龙杖')
     }
     const mate=g.players[partner]
+    const only=g.report.played.filter(r=>r.cards.length).length===1
+    if((has('line13')&&p.choice&&leaving.length>1)||(has('line20')&&only&&p.choice&&leaving.length===1&&active(g).length>1)){
+      const item=contact(g);p.items.push(item);gifts.push(p.name+' 获得'+item.name)
+    }
+    if(has('line15')&&!p.choice&&leaving.length){
+      p.bag.push({...card('line14'),temporary:true},{...card('scheme',3),temporary:true})
+      gifts.push(p.name+' 百衲袋 · 得临时赶狗棒和分金帖')
+    }
+    if(has('line17')&&mate&&!mate.choice&&!p.choice&&g.report.played.some(r=>r.name===mate.name&&r.cards.length)){
+      p.silver+=2;mate.silver+=2;gifts.push('并蒂莲 · '+p.name+'和'+mate.name+' 各得 2 银')
+    }
+    if(has('line21')&&only&&!p.choice){
+      p.bag.push({...card('secret',5),temporary:true});gifts.push(p.name+' 夜行衣 · 得临时截月刀')
+    }
+    if(has('line23')&&!leaving.length&&!p.contract){p.contract=true;gifts.push(p.name+' 空城计接镖')}
     if(has('ferry')&&mate&&mate.choice!==p.choice){
       const [out,stay]=p.choice?[p,mate]:[mate,p]
       const saved=spare(out.bag,out.cache)
@@ -454,11 +488,11 @@ function retreat(g) {
       stay.bag.push({...c,temporary:true})
       gifts.push('同渡 · '+stay.name+' 得临时'+c.name+(saved?'，'+out.name+' 保一张余牌':''))
     }
-    if(p.choice&&cards.some(c=>c.key==='escape')){
+    if(p.choice&&(has('escape')||has('line21')&&only)){
       const saved=p.bag.filter(c=>!c.temporary)
       p.stock.push(...saved)
       p.bag=[]
-      gifts.push(p.name+' 归鞘 · 收回 '+saved.length+' 张')
+      gifts.push(p.name+(has('escape')?' 归鞘':' 夜行衣')+' · 收回 '+saved.length+' 张')
     }
     if(!p.choice&&leaving.length&&active(g).length===leaving.length+1&&cards.some(c=>c.key==='duel')){
       const c=card('art',p.sect)
@@ -629,6 +663,8 @@ export function act(g,p,d) {
     check(required(g,p) && !p.done,'本阶段已提交或正在等待其他玩家')
     if(g.phase==='choose') {
       check(Number.isInteger(d.sect) && schools[d.sect] && !g.players.some(q=>q.sect===d.sect),'门派已被选择，请另选一派')
+      check([0,1].includes(d.lineage??0),'请选择本门流派')
+      p.lineage=d.lineage??0
       p.sect=d.sect
     } else if(g.phase==='supply') supply(g,p,d)
     else if(['pack','fight','market'].includes(g.phase)) {
@@ -677,6 +713,6 @@ export function view(g,p) {
   return {lastSite:g.solo&&['pack','market'].includes(phase)?g.lastSite:null,solo:!!g.solo,recap:g.solo&&phase==='result'?g.recap:[],code,phase,step,revision,round,slot,log,order,market,fight,report,points,
     me:g.players.indexOf(p),stock:p.stock,bag:p.bag,items:p.items,bank:p.bank,debt:p.debt,
     peek:phase==='fight'&&p.active&&canScout(p)?g.peek:null,intel:p.intel,withdraw:p.withdraw,bait:p.bait,contract:p.contract,event:p.event,choice:p.choice,cache:p.cache,mode:p.mode,bet:p.bet,notice:p.notice,base:fight?strength(g):null,
-    players:g.players.map(q=>({name:q.name,mastered:q.mastered,usedForms:q.usedForms,previous:q.previous,relic:phase==="pack"&&p!==q?null:q.relic,sect:q.sect,training:q.training,recovered:q.recovered,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),
+    players:g.players.map(q=>({name:q.name,lineage:q.lineage,mastered:q.mastered,usedForms:q.usedForms,previous:q.previous,relic:phase==="pack"&&p!==q?null:q.relic,sect:q.sect,training:q.training,recovered:q.recovered,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),
       silver:q.silver,online:Date.now()-q.lastSeen<15000}))}
 }
