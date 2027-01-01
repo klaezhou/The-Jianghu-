@@ -6,6 +6,8 @@
 
 ## 从这里开始
 
+- [联招、精进与随身宝藏](docs/proposals/2027-01-01-codex-martial-builds.md)已加入独立试玩版。
+
 - [临场指引与战术牌](docs/proposals/2027-01-01-codex-field-guide.md)解释出招和去留时机。
 
 - [江湖牌桌](docs/proposals/2027-01-01-codex-card-table.md)支持双人对阵与三四人争盟。
@@ -20,13 +22,13 @@
 
 ## 本机运行
 
-在当前工作树根目录执行以下命令，无需安装第三方依赖。启动前先确认 3544 端口未被占用，重启会清空内存中的房间。
+在当前工作树根目录执行以下命令，无需安装第三方依赖。启动前先确认 3545 端口未被占用，重启会清空内存中的房间。
 
 ```sh
-PORT=3544 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
+PORT=3545 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
 ```
 
-打开 http://127.0.0.1:3544/ 创建房间。自动测试可独立运行，使用临时端口。
+打开 http://127.0.0.1:3545/ 创建房间。自动测试可独立运行，使用临时端口。
 
 ```sh
 /Users/klae/.local/wulin-node/bin/node jianghu-demo/smoke.mjs

@@ -1,3 +1,4 @@
+import {links} from './builds.mjs'
 import {act,join,required,view} from './game.mjs'
 import {schools,common,encounters} from './content.mjs'
 
@@ -23,18 +24,20 @@ function decide(v){
       return {sect:pick(schools.map((_,i)=>i).filter(i=>!v.players.some(q=>q.sect===i)))}
     case 'supply': {
       const loan=p.silver<4?Math.min(3,10-v.debt):0
-      return {tactic:pick([0,1,2]),op:loan?'借款':'跳过',amount:loan,focus:Math.floor(Math.random()*common.length),
+      return {form:pick([0,1]),tactic:pick([0,1,2]),op:loan?'借款':'跳过',amount:loan,focus:Math.floor(Math.random()*common.length),
         training:pick([0,1,2].filter(i=>p.training[i]<2))}
     }
     case 'pack': {
       const n=Math.min(f.count,Math.ceil(v.stock.length/(3-v.slot)))
       const ids=sample(v.stock,n+Number(p.sect===3)).map(c=>c.id)
-      return {ids,cache:p.sect===3?ids.at(-1):null}
+      return {ids,relic:pick(v.items.filter(c=>c.type==='宝藏'&&!c.used))?.id,cache:p.sect===3?ids.at(-1):null}
     }
     case 'fight': {
       const last=f.wave===f.count
       const save=!last&&(p.sect===1&&!p.charged||Math.random()<(f.enemy.pattern==='静守'?.65:.18))
       const ids=sample(v.bag,save?0:last||p.sect===2?2:1).map(c=>c.id)
+      const follow=links.find(l=>(l.sect===null||l.sect===p.sect)&&l.previous.every(k=>p.previous.includes(k))&&l.now.every(k=>v.bag.some(c=>c.key===k)))
+      if(follow&&Math.random()<.8)ids.splice(0,ids.length,...follow.now.map(k=>v.bag.find(c=>c.key===k).id))
       const partners=v.players.map((_,i)=>i).filter(i=>i!==v.me&&v.players[i].active)
       return {ids,spend:last?p.guard||p.blades:0,partner:p.sect===4?pick(partners):null}
     }

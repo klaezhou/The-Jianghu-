@@ -12,6 +12,8 @@ const files=new Map([
   ['/practice.mjs',['practice.mjs','text/javascript']],
   ['/art.mjs',['art.mjs','text/javascript']],
   ['/guide.mjs',['guide.mjs','text/javascript']],
+  ['/build-ui.mjs',['build-ui.mjs','text/javascript']],
+  ['/builds.mjs',['builds.mjs','text/javascript']],
   ['/app.mjs',['app.mjs','text/javascript']],
   ['/content.mjs',['content.mjs','text/javascript']],
   ['/style.css',['style.css','text/css']]
@@ -79,6 +81,6 @@ export const server=http.createServer((req,res)=>{
   handle(req,res).catch(e=>send(res,{error:e instanceof SyntaxError?'请求格式错误':e.message},400))
 })
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
-  const port=Number(process.env.PORT||3544)
+  const port=Number(process.env.PORT||3545)
   server.listen(port,'0.0.0.0',()=>console.log('六派争盟 http://localhost:'+port))
 }

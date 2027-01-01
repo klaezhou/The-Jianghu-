@@ -1,3 +1,4 @@
+import {relicText} from './builds.mjs'
 // Shared ink silhouettes keep the hand, codex and encounter cards legible at phone width.
 const marks=[
  'M48 82L54 63 46 55 49 51 56 55 89 10 84 39 63 62 68 69 64 73 58 68Z M55 73L41 94 45 78Z',
@@ -17,5 +18,5 @@ export function face(c){
   const kind=c.type
   const icon=({'武功':0,'人脉':7,'宝藏':6,'公共秘籍':5,'姻缘':3})[kind]??({scheme:1,seal:8,open:4,late:0,pair:1,finish:2,solo:7,crowd:0,salvage:3,stay:4,purse:6})[c.key]??5
   const num=c.text?.match(/^＋(\d+)/)?.[1]
-  return `<span class="face" data-kind="${kind}"><span class="cap">${c.temporary?'临时':c.source||'江湖'} · ${kind}<strong>${num?'+'+num:c.points+'分'}</strong></span>${art(icon)}<b>${c.name}</b><span class="rule">${c.text?.replace(/^＋\d+，?/,'')||'收入藏品 · 终局计分'}</span>${c.price?'<em>'+c.price+' 银</em>':''}</span>`
+  return `<span class="face" data-kind="${kind}"><span class="cap">${c.temporary?'临时':c.protected?'已保护':c.source||'江湖'} · ${kind}<strong>${num?'+'+num:c.points+'分'}</strong></span>${art(icon)}<b>${c.name}</b><span class="rule">${c.text?.replace(/^＋\d+，?/,'')||relicText(c.name)||'收入藏品 · 终局计分'}</span>${c.price?'<em>'+c.price+' 银</em>':''}</span>`
 }
