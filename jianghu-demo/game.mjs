@@ -47,6 +47,7 @@ export function join(g,name) {
 const studying=g=>studyRounds.includes(g.round)
 const active = g => g.players.filter(p=>p.active)
 const note = (g,msg) => {
+  if(g.solo&&g.fight)g.recap.push(msg)
   g.log.unshift(msg)
   g.log.length = Math.min(g.log.length,60)
 }
@@ -105,6 +106,7 @@ function enemy(g,wave) {
     item:wave===1?(g.order[g.slot]<3?contact(g):loot()):loot()}
 }
 function startSite(g) {
+  g.recap=[]
   const [name,...stories]=sites[g.order[g.slot]]
   g.fight={name,story:pick(stories),wave:1,count:g.slot===2?3:2,silver:0,items:[],enemy:enemy(g,1),next:null}
   g.report=null
@@ -390,7 +392,7 @@ export function act(g,p,d) {
 }
 export function view(g,p) {
   const {code,phase,step,revision,round,slot,log,order,market,fight,report,points}=g
-  return {code,phase,step,revision,round,slot,log,order,market,fight,report,points,
+  return {solo:!!g.solo,recap:g.solo&&phase==='result'?g.recap:[],code,phase,step,revision,round,slot,log,order,market,fight,report,points,
     me:g.players.indexOf(p),stock:p.stock,bag:p.bag,items:p.items,bank:p.bank,debt:p.debt,
     choice:p.choice,cache:p.cache,mode:p.mode,bet:p.bet,notice:p.notice,base:fight?strength(g):null,
     players:g.players.map(q=>({name:q.name,sect:q.sect,training:q.training,recovered:q.recovered,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),

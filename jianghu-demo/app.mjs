@@ -34,14 +34,17 @@ function learned(p) {
 function landing() {
   $('room').textContent=''
   $('game').innerHTML=`<div class="landing"><div>
-    <p class="muted">四至六人 · 局域网联机 · 七轮</p>
+    <p class="muted">单人试局 · 4～6 人联机 · 七轮</p>
     <h1>六派十八路</h1>
     <p>给自己取个江湖名，拜入一派。一起打赢第一波，然后暗中选去留。只有你走，满桌宝物都归你。</p>
-    <p class="muted">还没凑齐人？在下方试招台，先试试一个人的江湖。</p>
+    <p class="muted">单人试局可完整体验七轮。只想比较招式？下方试招台随时可用。</p>
   </div><form class="panel" id="entry"><h2>进入江湖</h2>
-    <label for="name">江湖名</label><input id="name" required maxlength="12" placeholder="你的名字">
+    <label for="name">江湖名</label><input id="name" required maxlength="12" placeholder="单人可留空，默认无名侠客">
+    <button type="submit" id="solo" formnovalidate>单人开局 · 三名陪练</button>
+    <div class="or">多人联机</div>
     <label for="code">房间号</label><input id="code" inputmode="numeric" maxlength="6" placeholder="留空创建新房间" value="${esc(roomCode)}">
-    <button id="enter">创建房间</button></form></div><section class="panel lab" id="lab"></section>`
+    <button id="enter" class="alt">创建房间</button></form></div><section class="panel lab" id="lab"></section>`
+  if(roomCode)$('entry').append($('solo'))
   mountPractice($('lab'))
   $('code').oninput=()=>{$('enter').textContent=$('code').value.trim()?'加入房间':'创建房间'}
   $('code').oninput()
@@ -50,7 +53,9 @@ function landing() {
     if(busy)return
     busy=true
     try {
-      auth=await request('/join',{name:$('name').value,code:$('code').value.trim()})
+      const solo=e.submitter===$('solo')
+      const name=$('name').value.trim()||(solo?'无名侠客':'')
+      auth=await request('/join',{name,solo,code:solo?'':$('code').value.trim()})
       sessionStorage.setItem('seat:'+auth.code,auth.token)
       history.replaceState(null,'','/?room='+auth.code)
       await refresh()
@@ -59,7 +64,7 @@ function landing() {
 }
 function roster() {
   const rows=state.players.map((p,i)=>{
-    const status=!p.online?'离线':state.phase==='lobby'?(i===0?'房主':'已加入'):state.phase==='end'?'已结算':p.done?'已提交':p.required?'待提交':'已撤出'
+    const status=state.solo&&i>0?'陪练':!p.online?'离线':state.phase==='lobby'?(i===0?'房主':'已加入'):state.phase==='end'?'已结算':p.done?'已提交':p.required?'待提交':'已撤出'
     return `<div class="member"><div class="line"><b>${esc(p.name)}${i===state.me?' · 我':''}</b><small>${status}</small></div>
       ${p.sect===null?'':`<small>${sects[p.sect]} · ${p.silver} 银 · 声望 ${p.merit}${p.active&&p.charged?' · 有气':''}${p.active&&p.guard?' · 护体 '+p.guard:''}${p.blades?' · 剑意 '+p.blades:''}</small><small class="task">${learned(p)}</small><small class="task">${p.completed?'✓ 已完成':goals[p.sect]}</small>`}</div>`
   }).join('')
@@ -90,7 +95,7 @@ function choose() {
       <small>武功 · ${h.art} ${h.artText}</small><small>锦囊 · ${h.scheme} ${h.schemeText}</small>
       <small class="task">师门 · ${goals[i]}</small>${owner?'<span class="tag">已收 '+esc(owner.name)+'</span>':''}</label>`
   }).join('')
-  return title('十八岁 · 初入江湖',esc(me().name)+'，拜入哪一派？')+'<p>每派只收一人，确认后锁定。每轮首次完成师门目标得 2 声望。擅长属性为 5，其余为 4。</p><div class="grid schools">'+list+'</div><div class="actions">'+sendButton('拜师入门')+'</div>'
+  return title('十八岁 · 初入江湖',esc(me().name)+'，拜入哪一派？')+'<p>'+(state.solo?'你先选，三名陪练会自动拜入其他门派。':'每派只收一人，确认后锁定。')+'每轮首次完成师门目标得 2 声望。擅长属性为 5，其余为 4。</p><div class="grid schools">'+list+'</div><div class="actions">'+sendButton('拜师入门')+'</div>'
 }
 function options(list) {return list.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')}
 function studyPanel() {
@@ -172,7 +177,8 @@ function battle() {
       body+='<div class="actions">'+sendButton(state.slot===2?'进入黑市':'下一地点')+'</div>'
     }
   }
-  if(state.phase==='result')body+='<div class="forecast">'+state.log.slice(0,state.log.findIndex(x=>x.includes(' · 第 '+f.wave+' 波 '))+1).map(esc).join('<br>')+'</div>'
+  if(state.phase==='result'&&state.solo)body+='<div class="forecast"><b>本场回顾</b><br>'+state.recap.map(esc).join('<br>')+'</div>'
+  else if(state.phase==='result')body+='<div class="forecast">'+state.log.slice(0,state.log.findIndex(x=>x.includes(' · 第 '+f.wave+' 波 '))+1).map(esc).join('<br>')+'</div>'
   if(state.notice) body+='<div class="info">'+esc(state.notice)+'</div>'
   if(!ready) {
     const choice=state.phase==='retreat'&&me().done?(state.choice?'已选撤出':'已选继续'):'已提交'
@@ -202,7 +208,8 @@ function phaseContent() {
 }
 function render() {
   const key=state.step+':'+me().done+':'+state.players.map(p=>p.sect).join()+':'+(state.phase==='lobby'?state.players.length:0)
-  $('room').textContent='房间 '+state.code
+  if(state.solo)$('room').innerHTML='<a href="/" style="color:inherit">单人试局 · 返回首页</a>'
+  else $('room').textContent='房间 '+state.code
   const status=state.phase==='lobby'||state.phase==='choose'?'':`<div class="chips">${ages.map((age,i)=>'<span class="'+(state.round===i?'now':state.round>i?'past':'')+'">'+age+' 岁</span>').join('')}</div>`
   if(lastKey!==key) {
     if(!lastKey || lastKey.split(':')[0]!==String(state.step))selected=[]

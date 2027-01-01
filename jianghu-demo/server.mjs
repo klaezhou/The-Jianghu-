@@ -1,3 +1,4 @@
+import {startSolo,advanceSolo} from './solo.mjs'
 import http from 'node:http'
 import {networkInterfaces} from 'node:os'
 import {fileURLToPath} from 'node:url'
@@ -58,6 +59,7 @@ async function handle(req,res) {
     const g=body.code?rooms.get(body.code):newRoom()
     if(!g) throw Error('找不到房间，请核对房间号')
     const token=join(g,body.name)
+    if(!body.code&&body.solo===true)startSolo(g)
     rooms.set(g.code,g)
     return send(res,{code:g.code,token})
   }
@@ -65,13 +67,16 @@ async function handle(req,res) {
   const p=g?.players.find(x=>x.token===body.token)
   if(!p) return send(res,{error:'席位已失效，请重新加入'},401)
   p.lastSeen=Date.now()
-  if(path==='/act') act(g,p,body)
+  if(path==='/act') {
+    act(g,p,body)
+    if(g.solo)advanceSolo(g)
+  }
   send(res,{...view(g,p),inviteOrigin:inviteOrigin(req)})
 }
 export const server=http.createServer((req,res)=>{
   handle(req,res).catch(e=>send(res,{error:e instanceof SyntaxError?'请求格式错误':e.message},400))
 })
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
-  const port=Number(process.env.PORT||3540)
+  const port=Number(process.env.PORT||3542)
   server.listen(port,'0.0.0.0',()=>console.log('六派争盟 http://localhost:'+port))
 }

@@ -1,14 +1,16 @@
 # 武林 · 六派争盟｜六派十八路试玩版
 
+**单人试局**　首页直接点「单人开局 · 三名陪练」，名字可留空。你先选门派，三席按公开信息和各自的手牌自动行动。提前撤出会直接进入本场回顾。原标签页刷新可恢复，终局可重新拜师。陪练用于流程测试，不能代表真人策略。多人房仍需 4～6 名真人。
+
 4～6 人同局域网，用不同浏览器或独立标签页。每人在入房时取一个不重复的江湖名（1～12 个字符）。房主满四人即可开局。原标签页刷新可恢复席位，关闭后可能丢失。房间只存内存，重启会清空对局。没有托管，需要等待所有应行动的席位。
 
 在本工作树根目录执行，使用 Node.js 24，无第三方依赖。
 
 ```sh
-PORT=3541 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
+PORT=3542 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
 ```
 
-本机访问 http://127.0.0.1:3541/ ，同桌打开邀请链接。若已有对局，改用环境变量 PORT 指定另一端口。前端每秒轮询，只有本人能看见自己的库存、入场牌、未揭晓的选择、存款和欠款。现银、门派、声望、是否完成师门目标和已揭晓的战报公开。
+本机访问 http://127.0.0.1:3542/ ，同桌打开邀请链接。若已有对局，改用环境变量 PORT 指定另一端口。前端每秒轮询，只有本人能看见自己的库存、入场牌、未揭晓的选择、存款和欠款。现银、门派、声望、是否完成师门目标和已揭晓的战报公开。
 
 ## 拜师
 
@@ -61,6 +63,7 @@ PORT=3541 /Users/klae/.local/wulin-node/bin/node jianghu-demo/server.mjs
 ## 验证
 
 ```sh
+/Users/klae/.local/wulin-node/bin/node jianghu-demo/solo.test.mjs
 /Users/klae/.local/wulin-node/bin/node jianghu-demo/paths.test.mjs
 /Users/klae/.local/wulin-node/bin/node jianghu-demo/schools.test.mjs
 /Users/klae/.local/wulin-node/bin/node jianghu-demo/smoke.mjs

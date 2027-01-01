@@ -104,3 +104,8 @@ main{padding-top:14px}
 .reading strong{display:block;font:700 28px/1.5 'Songti SC',serif}.reading small{color:#785b40}
 .known small{display:block;margin:5px 0}.known{margin-bottom:12px}
 @media(max-width:760px){.routes,.drill{grid-template-columns:1fr}.lab button{padding:8px 10px}.lab .row{margin:9px 0}.lab .route{padding:9px 13px}.lab .route b{font-size:18px}}
+
+.or{display:flex;align-items:center;gap:10px;margin:20px 0 8px;font-size:13px;color:var(--muted)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.landing #solo{margin-top:12px;background:#205a4e;color:white}
+#room a{white-space:nowrap}
