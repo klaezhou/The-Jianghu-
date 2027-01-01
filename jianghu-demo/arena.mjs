@@ -37,11 +37,13 @@ export function options(g,i){
     add('hold','留招','保留变招机会。若无人补齐缺口，本场失手。')
     if(!p.token)return out
     const sealed=g.moves.filter(m=>m.sealed)
+    if(has('mist')&&g.moves[i].sealed)card('mist',cards.mist[1],{free:i,keep:true})
+    if(has('needles'))for(const m of sealed)if(m.seat!==i)add('needles:'+m.seat,'双飞针 · '+m.name,cards.needles[1],{free:m.seat,alsoSelf:true,cost:['needles']})
     if(has('return')&&g.moves[i].id==='fly'&&g.moves[i].sealed){
-      card('return','解封自己的飞燕剑，收剑入库。可再接剑穗。',{free:i})
+      card('return',g.prizes?'解封飞燕剑。单出收剑得 1 银，可接剑穗。':'解封自己的飞燕剑，收剑入库。可再接剑穗。',{free:i})
       if(has('tassel'))add('return+tassel','燕返 → 剑穗','不再收剑。若同伴也解封飞燕剑，追击时全队已有拦路。',{free:i,cost:['return','tassel'],parent:'return'})
     }
-    if(has('tassel')&&p.shadow&&g.missing.includes('break'))card('tassel','以剑影补破甲，收回剑穗。',{fill:'break'})
+    if(has('tassel')&&p.shadow&&g.missing.includes('break'))card('tassel',g.prizes?'以剑影补破甲，收回剑穗得 1 银。':'以剑影补破甲，收回剑穗。',{fill:'break'})
     if(has('yin')&&p.qi&&g.missing.includes('hit')){
       const block=p.traits.includes('path0')
       card('yin','耗一气补击中，不解封原剑。'+(block?'纯阳替全队拦路。':''),{fill:'hit',qi:true,block})
@@ -67,9 +69,11 @@ export function options(g,i){
     }
   }
   if(g.phase==='chase'){
-    add('leave','撤出','仅你撤就拿走'+rewards(g.foe)[0].name+'和 2 银。'+(g.players.length===2?'双退各得 1 银，物品散失。':'多人撤且有人追，只分整银。全撤则分完。'))
+    add('leave','撤出','仅你撤就拿走'+(g.prizes??rewards(g.foe))[0].name+'和 2 银。'+(g.players.length===2?'双退各得 1 银，物品散失。':'多人撤且有人追，只分整银。全撤则分完。'))
     add('block','拦路','还要有人追斩才能擒敌。')
-    add('cut','追斩',g.block||p.trap?'已经拦路，出斩即可。':p.school==='日月'&&p.traits.includes('path0')?'若只有你留下，自带拦路。':'需要另一人拦路或出绝招。')
+    add('cut','追斩',p.relic==='玄铁剑'?'若只有你留下，玄铁剑自动拦路。':g.block||p.trap?'已经拦路，出斩即可。':p.school==='日月'&&p.traits.includes('path0')?'若只有你留下，自带拦路。':'需要另一人拦路或出绝招。')
+    if(has('hook'))card('hook',cards.hook[1],{swing:true})
+    if(has('banner'))card('banner',cards.banner[1],{block:true})
     const heavy=g.moves[i].id==='heavy'&&p.traits.includes('path1')&&!g.moves[i].sealed
     if(p.token&&has('return')&&(heavy||p.shadow&&(!g.moves[i].sealed||p.traits.includes('path0'))))card('return','耗变招，燕返一人完成拦路与追斩。',{both:true})
     if(p.token&&p.qi&&has('yin'))card('yin','耗一气和变招，两仪剑独自拦路与追斩。',{both:true,qi:true})
@@ -96,7 +100,7 @@ function reveal(g){
       if(id==='fly'){ps[i].shadow=true;log(i,'留下剑影')}
       return {seat:i,id,name,slot,sealed:false}
     })
-    for(const m of sealTargets(g.foe,g.moves,g.lead)){
+    for(const m of sealTargets(g.foe,g.moves,g.lead,g.reverse)){
       m.sealed=m.wasSealed=true
       log(m.seat,'被封')
     }
@@ -107,10 +111,15 @@ function reveal(g){
     report.text=g.missing.length?'还缺'+g.missing.map(k=>marks[k]).join('、'):'首赏入池'
     g.phase=g.missing.length?'answer':'chase'
   }else if(g.phase==='answer'){
+    g.helpers=[]
     const only=choices.filter(m=>m.id!=='hold').length===1
     choices.forEach((m,i)=>{
       const p=ps[i]
       for(const x of g.moves)if(x.wasSealed&&frees(m,x.seat,i)){
+        if(x.seat!==i){
+          g.helpers.push(i)
+          g.turning=p.school+'用'+m.name+'救回了'+ps[x.seat].school+'的'+x.name+'。'
+        }
         x.sealed=false;log(i,'解封'+x.name)
       }
       for(const k of g.targets)if(fills(m,k)){
@@ -134,14 +143,26 @@ function reveal(g){
     g.missing=g.missing.filter(k=>!g.fills.some(x=>x.slot===k)&&!g.moves.some(x=>x.slot===k&&!x.sealed))
     if(!g.missing.length&&only){
       const i=choices.findIndex(m=>m.id!=='hold')
+      g.rescuer=i
       ps[i].merit++;log(i,'独力救场，声望 ＋1')
     }
+    for(const x of g.moves.filter(x=>x.sealed)){
+      const y=g.fills.find(y=>y.slot===x.slot)
+      if(y)g.turning=ps[y.seat].school+'用'+choices[y.seat].name+'补上了'+marks[x.slot]+'，但'+x.name+'仍被封。'
+    }
+    for(const x of g.moves.filter(x=>x.wasSealed)){
+      const same=choices.flatMap((m,i)=>frees(m,x.seat,i)?[ps[i].school]:[])
+      if(same.length>1)g.turning=same.join('、')+'同时去救'+x.name+'。'+(g.block?'合力替全队拦住了退路。':'多人同时出手，无人获得独力救场的声望。')
+    }
+    if(!g.turning&&g.rescuer!=null)g.turning=ps[g.rescuer].school+'独力救场，其他人都留了招。'
+    if(choices.every(m=>m.id==='hold'))g.turning='大家都在等别人出手，最后没有人救场。'
     g.phase=g.missing.length?'end':'chase'
     report.text=g.missing.length?'未完成'+g.missing.map(k=>marks[k]).join('、')+'，首赏落空':'破局成功，首赏入池'
   }else{
     const left=ps.filter((p,i)=>choices[i].id==='leave')
     const stayed=ps.filter(p=>!left.includes(p))
-    const [first,extra]=rewards(g.foe)
+    g.stayed=ps.flatMap((p,i)=>choices[i].id==='leave'?[]:[i])
+    const [first,extra]=g.prizes??rewards(g.foe)
     const pool={silver:2,items:[first]}
     const clash=ps.length===2&&left.length===2
     if(left.length)divide(pool,left,!clash&&(left.length===1||!stayed.length))
@@ -150,10 +171,15 @@ function reveal(g){
     if(!stayed.length)report.text=clash?'双退失宝，各得 1 银':'全员撤出，分完首赏'
     else if(excess)report.text='多人争斩，赤羽盗惊飞，未领的奖励散失'
     else if(block&&cut){
+      g.caught=true
       pool.silver+=4;pool.items.push(extra)
       divide(pool,stayed,true)
       report.text='拦斩合击，擒获'+enemy
     }else report.text='少了'+(block?'追斩':'拦路')+'，'+enemy+'脱身，未领的奖励散失'
+    if(excess)g.finale=g.cutters.map(i=>ps[i].school).join('、')+'一起出斩。赤羽盗只怕一刀，刀多反而惊走了他。'
+    else if(stayed.length===1&&g.caught)g.finale=stayed[0].school+'独自留下，拿到了整份追赏。'
+    else if(!stayed.length&&clash)g.finale='两人都想独拿首赏，结果各得 1 银，物品散失。'
+    else if(stayed.length&&!cut&&!block)g.finale='追击缺少拦路和出斩。'
     if(left.length>1&&stayed.length)report.text=left.length+' 人同撤，只分整银。'+report.text
     if(left.length===1)report.text=left[0].school+'独退拿走首赏。'+report.text
     g.phase='end'

@@ -26,7 +26,22 @@ export const paths={
  丐帮:[['游商','与人同撤且仍有人追时，另得 1 声望。双人同撤也生效。'],['拾遗','拾遗手与同伴补在同一处时返还变招，可留网追击。']],
  日月:[['孤锋','若只有你留下，普通追斩自带拦路。'],['设局','移形换影接伏刃，无论有无同伴变招，都为自己布下暗拦。']]
 }
+export const tricks={
+  mist:['遁影烟','应变 · 解开自己的封招，保留变招。'],
+  needles:['双飞针','应变 · 解封一位同伴，同时解除自己的封招。'],
+  hook:['追魂索','去留 · 出斩。若只有自己留下，自动补拦路。无需变招。'],
+  banner:['聚义旗','去留 · 拦路。若无人撤出，自己再出一斩。无需变招。']
+}
+export const relics={
+ 白玉令:'本轮首次独力救场，多得 2 银。',
+ 龙纹印:'本轮首次有同伴撤出、自己追击成功，多得 1 声望。',
+ 沉香匣:'首战用掉的锦囊，次战仍可用一次。',
+ 玄铁剑:'本轮首次单独留下时，普通追斩自带拦路。',
+ 金丝软甲:'本轮首次应变失手，全队落空时自己得 2 银。',
+ 青铜鼎:'本轮首次与人同撤，额外得 1 声望。'
+}
 export const extraCards={
+  ...tricks,
   bell:['金钟罩','破甲。被封可反震，再接莲花印架住退路。','break'],
   staff:['伏魔杖','击中。起手被封时可反震，留招也能独追。','hit'],
   reflect:['金钟反震','解开自己的封招，得 2 银。接莲花印改为全队拦路。'],
@@ -63,8 +78,9 @@ export function upgrades(school,round,learned){
   }
   return opts
 }
-export function sealTargets(foe,moves,lead){
+export function sealTargets(foe,moves,lead,reverse=false){
   const line=moves.slice(lead).concat(moves.slice(0,lead))
+  if(reverse)line.reverse()
   if(foe==='mirror'){
     const same=line.filter(m=>line.some(n=>n!==m&&n.slot===m.slot))
     return same.length?same:line.filter(m=>m.slot==='break').slice(0,1)

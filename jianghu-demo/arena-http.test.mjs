@@ -9,7 +9,7 @@ async function post(path,body){
 const read=seat=>post('state',seat)
 const act=(s,v,id)=>post('act',{...s,match:v.match,step:v.step,round:v.round,id})
 try{
- for(const f of ['arena','arena-ui.mjs','arena.css','arena-art.mjs','arena.mjs','arena-content.mjs','arena-styles.mjs','arena-reading.mjs']){
+ for(const f of ['campaign','campaign.css','campaign-ui.mjs','arena','arena-ui.mjs','arena.css','arena-art.mjs','arena.mjs','arena-content.mjs','arena-styles.mjs','arena-reading.mjs']){
    const res=await fetch(origin+'/'+f)
    assert.equal(res.status,200,f)
    if(f==='arena')assert.match(await res.text(),/arena-ui.mjs/)
@@ -51,6 +51,27 @@ try{
    v=await act(seat,v,'cut')
    assert.equal(v.phase,'end')
  }
+ const party=await post('join',{size:2,school:'少林',scene:'campaign'})
+ const other=await post('join',{school:'峨眉',code:party.code})
+ const start=await read(party)
+ const plan={step:start.step,match:start.match,round:1,id:'ready',data:{gear:'auto',study:'hook',op:'借款',amount:4}}
+ await post('act',{...party,...plan})
+ const privateView=await read(other)
+ assert.equal(privateView.campaign.ready[0],true)
+ assert.equal(privateView.totals[0].silver,5)
+ assert.equal(privateView.campaign.learned.length,0)
+ assert.ok(!JSON.stringify(privateView).includes(party.token))
+ await post('act',{...other,...plan,data:{...plan.data,study:'mist'}})
+ const firstHand=await read(party)
+ assert.equal(firstHand.phase,'open')
+ assert.ok(firstHand.hand.includes('hook'))
+ assert.ok(!(await read(other)).hand.includes('hook'))
+ assert.ok((await post('act',{...party,...plan})).error)
+ await act(party,firstHand,'staff')
+ assert.equal((await read(other)).selected,undefined)
+ assert.equal((await read(party)).selected,'staff')
+ assert.ok((await post('join',{code:party.code})).error)
+ console.log('七轮版 HTTP 入口、联机整备、刷新与暗选隔离通过')
  const host=await post('join',{scene:'tour',size:2,school:'日月'})
  assert.ok((await post('join',{code:host.code,school:'日月'})).error)
  const guest=await post('join',{code:host.code,school:'少林'})

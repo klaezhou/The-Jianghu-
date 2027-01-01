@@ -114,6 +114,11 @@ function taiji(x,y,r){
     disk(silk,0,-19,5)+disk(ink,0,19,5))
 }
 const scenes={
+ mist:()=>p('#d3f3da','M-5 90Q50 47 102 65T205 28Q182 75 135 80T-5 90M18 54Q46 20 101 40T182 13Q169 52 116 54T18 54',.84)+
+   p(ink,'M76 96L89 49L103 44L116 49L129 96Z')+disk(ink,103,34,11)+line(gold,'M89 50L105 71L115 49M63 39Q21 73 1 76',3)+glint(153,29,.7),
+ needles:()=>group('rotate(-23 100 52)',[33,66].map(y=>group('translate(0 '+y+')',line(red,'M1 8Q35 -14 60 0',4)+p(ink,'M48 -6L139 -5L192 0L139 6L48 5Z')+p(silk,'M54 -4L142 -3L188 0L54 0Z')+line(gold,'M66 -4V4M74 -4V4M82 -4V4',4))).join(''))+glint(147,48,.7),
+ hook:()=>line(ink,'M4 102Q90 60 23 40Q3 36 16 68Q30 85 123 42',10)+line(gold,'M4 102Q90 60 23 40Q3 36 16 68Q30 85 123 42',4)+p(ink,'M100 46L168 11Q200 55 160 89L148 53L163 62L163 29L105 56Z')+line(silk,'M112 46L166 19Q181 55 161 78',3)+glint(169,21,.8),
+ banner:()=>p(ink,'M47 109L63 5L73 5L54 109Z')+p(red,'M70 14Q110 0 147 21L195 14L164 40L189 61Q150 77 109 64L61 74Z')+line(gold,'M68 18Q99 6 145 25L182 20L155 40L176 60Q156 69 109 60L63 68',3)+disk(gold,112,39,20)+p(ink,'M94 46L111 22L128 46L111 38Z')+glint(68,9,.8),
   fly:()=>group('translate(32 85) rotate(-26)',sword)+
     group('translate(64 13) rotate(-9) scale(.85)',swallow)+
     p(red,'M37 82Q15 91 1 74Q12 97 37 89L19 101Q38 99 49 83Z')+

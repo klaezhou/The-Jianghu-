@@ -5,7 +5,7 @@ import {randomInt,randomUUID} from 'node:crypto'
 import {ages, baseStats, electives, lineCards, tactics, tacticOptions, heroes, sites, stats, sects, schools, paths, studyRounds, exitGift, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, encounters, variants, commonKeys, isArt} from './content.mjs'
 
 const pick = array => array.length ? array[randomInt(array.length)] : undefined
-const shuffle = array => {
+export const shuffle = array => {
   const result = array.slice()
   for (let i = result.length - 1; i > 0; i--) {
     const j = randomInt(i+1)
@@ -25,8 +25,8 @@ function card(key,index) {
   return {id:randomUUID(),type:isArt({key})?'武功':'锦囊',name,text,
     key:key==='common'?commonKeys[index]:key,source:key==='common'?'江湖':sects[index]}
 }
-function prize(type,name,points) { return {id:randomUUID(),type,name,points} }
-function contact(g) {
+export function prize(type,name,points) { return {id:randomUUID(),type,name,points} }
+export function contact(g) {
   const h = g.pool.pop()
   return h ? {...prize('人脉',h.name,3),sect:h.sect} : prize('宝藏',pick(treasures),4)
 }
@@ -97,21 +97,7 @@ function startRound(g) {
   note(g,ages[g.round]+' 岁 · 第 '+(g.round+1)+' 轮开始')
   stage(g,'supply')
 }
-function supply(g,p,d) {
-  const [weapon,trick]=electives(p.sect,p.lineage)
-  const first=!p.deck.length
-  if(first)check(Number.isInteger(d.focus)&&(d.focus===common.length||common[d.focus]),'请选择江湖锦囊')
-  if(studying(g))check([0,1,2].includes(d.training)&&p.training[d.training]<2,'请选择修习方向')
-  if(g.round===1)check([0,1].includes(d.form??0),'请选择要精进的武功')
-  const tactic=d.tactic??0
-  if(first)check(Number.isInteger(tactic)&&(tactic===4||tacticOptions(p.sect)[tactic]),'请选择战术牌')
-  const available=first?[]:choices(p,p.deck)
-  const learned=available.find(c=>c.key===(d.learn??available[0]?.key))
-  check(first?d.learn==null:learned,'请选择尚未学会的本派或通用牌')
-  const grow=growthRounds.includes(g.round)?d.grow??defaultGrowth(p):null
-  check(grow===null?d.grow==null:[0,1,2].includes(grow)&&p.growth[grow]<2,'每项属性最多修炼两次')
-  const core=g.round===4?d.core??p.deck[0]?.key:null
-  check(g.round===4?p.deck.some(c=>c.key===core):d.core==null,'请从已学牌中选择本命牌')
+export function transact(p,d){
   const amount=d.amount
   check(Number.isSafeInteger(amount) && amount>=0 && amount<=999,'金额须为 0～999 的整数')
   if (d.op==='存入') {
@@ -131,6 +117,23 @@ function supply(g,p,d) {
     p.debt-=amount
     p.silver-=amount
   } else check(d.op==='跳过' && amount===0)
+}
+function supply(g,p,d) {
+  const [weapon,trick]=electives(p.sect,p.lineage)
+  const first=!p.deck.length
+  if(first)check(Number.isInteger(d.focus)&&(d.focus===common.length||common[d.focus]),'请选择江湖锦囊')
+  if(studying(g))check([0,1,2].includes(d.training)&&p.training[d.training]<2,'请选择修习方向')
+  if(g.round===1)check([0,1].includes(d.form??0),'请选择要精进的武功')
+  const tactic=d.tactic??0
+  if(first)check(Number.isInteger(tactic)&&(tactic===4||tacticOptions(p.sect)[tactic]),'请选择战术牌')
+  const available=first?[]:choices(p,p.deck)
+  const learned=available.find(c=>c.key===(d.learn??available[0]?.key))
+  check(first?d.learn==null:learned,'请选择尚未学会的本派或通用牌')
+  const grow=growthRounds.includes(g.round)?d.grow??defaultGrowth(p):null
+  check(grow===null?d.grow==null:[0,1,2].includes(grow)&&p.growth[grow]<2,'每项属性最多修炼两次')
+  const core=g.round===4?d.core??p.deck[0]?.key:null
+  check(g.round===4?p.deck.some(c=>c.key===core):d.core==null,'请从已学牌中选择本命牌')
+  transact(p,d)
   if(g.round===1)p.choice=d.form??0
   if(studying(g))p.choice=d.training
   p.mode={grow,core}
@@ -611,7 +614,7 @@ function finishSite(g) {
   for(const p of g.players) discardBag(p)
   stage(g,'result')
 }
-function startMarket(g) {
+export function startMarket(g) {
   g.fight=null
   g.report=null
   for(const p of g.players) {
@@ -663,7 +666,7 @@ function events(g) {
         case 'bank': p.merit++;detail='声望＋1';break
         case 'skill':
           if(g.round===ages.length-1){p.merit++;detail='末轮折算声望＋1'}
-          else {const c=card('secret',p.sect);p.stock.push(c);detail=c.name}
+          else {const c=g.skillGift?.()??card('secret',p.sect);p.stock.push(c);detail=c.name}
           break
       }
       if(['skill','host','stone'].includes(key)){p.merit++;detail+=' · 声望＋1'}

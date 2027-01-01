@@ -1,10 +1,11 @@
+import {launchCampaign,actCampaign,campaignView} from './campaign.mjs'
 import {randomInt,randomUUID} from 'node:crypto'
 import {battle,lock,options,snapshot} from './arena.mjs'
 import {schools,order,upgrades} from './arena-content.mjs'
 
 const rooms=new Map()
 const pick=xs=>xs[randomInt(xs.length)]
-const scenes=['free','assist','hold','double','tour']
+const scenes=['free','assist','hold','double','tour','campaign']
 const err=msg=>{throw Error(msg)}
 const zero=()=>({score:0,silver:0})
 const choices=(r,i)=>r.scene==='tour'&&r.g.phase==='end'?upgrades(r.schools[i],r.round,r.traits[i]):[]
@@ -27,7 +28,7 @@ function start(r,reset=false){
 function decide(g,i,scene){
   const list=options(g,i),p=g.players[i]
   const byId=(...ids)=>ids.map(id=>list.find(m=>m.id===id)).filter(Boolean)
-  const practice=!['free','tour'].includes(scene)
+  const practice=!['free','tour','campaign'].includes(scene)
   if(g.phase==='open'){
     if(practice)return {华山:'fly',武当:'qi',少林:'guard',峨眉:'guard'}[p.school]
     // Vary the missing role without seeing the player's move. In larger
@@ -56,7 +57,7 @@ function decide(g,i,scene){
   if(scene==='assist'&&g.block)return 'leave'
   if(scene==='double')return i===1?'block':i===2?'cut':'leave'
   if(randomInt(100)<(g.foe==='kite'?23:38))return 'leave'
-  const ultimate=list.find(m=>m.both||m.strike||m.block)
+  const ultimate=list.find(m=>m.both||m.strike||m.swing||m.block)
   if(g.foe==='kite'&&i>1)return 'block'
   if(ultimate&&randomInt(4))return ultimate.id
   if(g.block||p.trap)return 'cut'
@@ -83,16 +84,16 @@ function enter(b){
   if(b.code){
     r=rooms.get(b.code)
     if(!r||r.solo)err('找不到此交锋房间')
-    if(r.g)err('房间已满')
+    if(r.g||r.c)err('房间已满')
   }else{
     if(![2,3,4].includes(b.size)||!schools.includes(b.school))err('请选择人数与门派')
     const solo=b.solo===true,scene=b.scene??'free',foe=scene==='free'?b.foe??'judge':'judge'
-    if(!order.includes(foe)||!scenes.includes(scene)||!solo&&!['tour','free'].includes(scene)||
+    if(!order.includes(foe)||!scenes.includes(scene)||!solo&&!['tour','free','campaign'].includes(scene)||
       scene==='double'&&(b.school!=='武当'||b.size!==4)||
       ['assist','hold'].includes(scene)&&(b.school!=='华山'||b.size!==2))err('练习局的门派或人数不匹配')
     let code
     do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
-    r={code,size:b.size,solo,scene,foe,schools:[],seats:[],round:0,match:0,votes:new Map(),rev:0}
+    r={code,size:b.size,solo,scene,foe,quick:b.quick===true,schools:[],seats:[],round:0,match:0,votes:new Map(),rev:0}
   }
   const token=randomUUID()
   const title=name||'侠客'+(r.seats.length+1)
@@ -104,10 +105,13 @@ function enter(b){
   r.schools.push(school)
   if(r.solo)while(r.seats.length<r.size){
     const rest=schools.filter(s=>!r.schools.includes(s))
-    r.schools.push(['tour','free'].includes(r.scene)?pick(rest):rest[0])
+    r.schools.push(['tour','free','campaign'].includes(r.scene)?pick(rest):rest[0])
     r.seats.push({name:['','青竹','燕九','阿棠'][r.seats.length]+' · 陪练'})
   }
-  if(r.seats.length===r.size)start(r,true)
+  if(r.seats.length===r.size){
+    if(r.scene==='campaign')launchCampaign(r,decide)
+    else start(r,true)
+  }
   rooms.set(r.code,r)
   r.rev++
   return {code:r.code,token}
@@ -118,6 +122,11 @@ export function arenaRequest(path,b){
   const i=r?.seats.findIndex(s=>s.token&&s.token===b.token)??-1
   if(i<0)err('交锋席位已失效，请回到试招场重新入席')
   const g=r.g
+  if(r.c){
+    if(path==='/arena/act'){actCampaign(r,i,b,decide);r.rev++}
+    return {code:r.code,size:r.size,scene:r.scene,solo:r.solo,rev:r.rev,match:r.match,
+      names:r.seats.map(s=>s.name),schools:r.schools,me:i,...campaignView(r,i)}
+  }
   if(path==='/arena/act'){
     if(!g||b.round!==r.round||b.step!==g.step||(r.scene==='tour'||b.match!=null)&&b.match!==r.match)err('招式已揭晓，请重新选择')
     if(g.phase==='end')next(r,i,b.id)

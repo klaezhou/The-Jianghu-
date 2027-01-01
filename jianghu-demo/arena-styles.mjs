@@ -88,7 +88,8 @@ export function answerEffects(g,m,i,choices,only,log){
 }
 export function hunt(g,choices,left,log){
   const lone=left.length===choices.length-1
-  let block=g.block,slashes=0
+  let block=g.block
+  const cutters=[]
   for(const [i,m] of choices.entries()){
     const p=g.players[i]
     if(m.id==='leave'){
@@ -98,14 +99,18 @@ export function hunt(g,choices,left,log){
       continue
     }
     if(m.both||m.id==='block'||m.block)block=true
-    if(m.both||m.id==='cut'||m.strike)slashes++
+    if(m.both||m.id==='cut'||m.strike||m.swing)cutters.push(i)
+    if(m.id==='hook'&&lone){block=true;log(i,'独留，索住退路')}
+    if(m.id==='banner'&&!left.length){cutters.push(i);log(i,'无人撤出，加一斩')}
+    if(m.id==='cut'&&lone&&p.relic==='玄铁剑'){block=true;p.relicUsed=true;log(i,'玄铁剑拦路')}
     if(m.id==='net'&&left.length){block=true;log(i,'有人撤出，撒网拦路')}
     if(m.id==='cut'&&(p.trap||lone&&p.school==='日月'&&p.traits.includes('path0'))){
       block=true;log(i,'暗中拦路')
     }
-    if(m.id==='master5'&&lone){slashes++;log(i,'独追出斩')}
+    if(m.id==='master5'&&lone){cutters.push(i);log(i,'独追出斩')}
   }
   const dog=choices.findIndex(m=>m.id==='master4')
-  if(dog!==-1&&!slashes){slashes++;log(dog,'无人出斩，自动补斩')}
-  return {block,cut:slashes>0,clash:g.foe==='kite'&&slashes>1}
+  if(dog!==-1&&!cutters.length){cutters.push(dog);log(dog,'无人出斩，自动补斩')}
+  g.cutters=cutters
+  return {block,cut:cutters.length>0,clash:g.foe==='kite'&&cutters.length>1}
 }
