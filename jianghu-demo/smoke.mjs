@@ -7,18 +7,27 @@ function battle(choices) {
   for(const name of ['甲','乙','丙','丁'])join(g,name)
   const players=g.players
   act(g,players[0],{step:g.step})
-  players.forEach((p,i)=>act(g,p,{step:g.step,hero:i}))
-  for(const p of players)act(g,p,{step:g.step,sect:0,types:[0],op:'跳过',amount:0})
+  players.forEach((p,i)=>act(g,p,{step:g.step,sect:i}))
+  for(const p of players)act(g,p,{step:g.step,focus:0,op:'跳过',amount:0})
   for(const p of players)act(g,p,{step:g.step,ids:[]})
   g.fight.enemy.need=[{attr:0,value:0}]
   for(const p of players)act(g,p,{step:g.step,ids:[]})
   assert.equal(g.phase,'retreat')
-  g.fight.items.push({name:'测试宝藏',type:'宝藏',points:4})
+  assert.equal(g.fight.items.length,1)
   for(const [i,p] of players.entries())act(g,p,{step:g.step,leave:choices.includes(i)})
   return g
 }
+const test=create('sects')
+for(const name of ['小鱼','小鹿','小陆','小七'])join(test,name)
+const play=(p,d)=>act(test,p,{step:test.step,...d})
+play(test.players[0],{})
+play(test.players[0],{sect:0})
+assert.throws(()=>play(test.players[1],{sect:0}),/门派/)
+test.players.slice(1).forEach((p,i)=>play(p,{sect:i+1}))
+assert.equal(test.pool.length,60)
+assert.equal(test.players[0].name,'小鱼')
 const solo=battle([0])
-assert.equal(solo.players[0].silver,10)
+assert.equal(solo.players[0].silver,8)
 assert.equal(solo.players[0].items.length,1)
 assert.equal(solo.fight.silver,0)
 const multi=battle([0,1])
@@ -35,6 +44,36 @@ const all=battle([0,1,2,3])
 assert.equal(all.phase,'result')
 assert.equal(all.players.flatMap(p=>p.items).length,1)
 assert.equal(all.fight.silver,0)
+
+// Resolve a real two-wave fight without lowering the target.
+function opening(leavers) {
+  const g=create('goals')
+  const submit=(p,d)=>act(g,p,{...d,step:g.step})
+  for(const n of ['少','武','丐','日'])join(g,n)
+  submit(g.players[0],{})
+  g.players.forEach((p,i)=>submit(p,{sect:[0,1,3,5][i]}))
+  for(const p of g.players)submit(p,{focus:1,op:'跳过',amount:0})
+  for(const p of g.players)submit(p,{ids:p.stock.slice(0,3).map(c=>c.id)})
+  g.players.forEach((p,i)=>submit(p,{ids:i===1?[]:[p.bag[i===0?0:1].id]}))
+  assert.equal(g.phase,'retreat')
+  assert.equal(g.players[0].guard,3)
+  assert.ok(g.players[1].charged)
+  for(const [i,p] of g.players.entries())submit(p,{leave:leavers.includes(i)})
+  for(const p of g.players.filter(p=>p.active))submit(p,{ids:[p.bag[0].id]})
+  assert.ok(g.report.win)
+  assert.equal(g.players[0].merit,3)
+  assert.equal(g.players[1].merit,3)
+  assert.equal(g.players[1].charged,false)
+  return g.players
+}
+const ambush=opening([3])
+assert.equal(ambush[3].silver,11)
+assert.equal(ambush[3].merit,2)
+const split=opening([2,3])
+assert.equal(split[2].silver,8)
+assert.equal(split[2].merit,2)
+assert.equal(split[3].merit,0)
+assert.equal(split[3].silver,6)
 
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 const url='http://127.0.0.1:'+server.address().port
@@ -66,11 +105,11 @@ async function run(count) {
       assert.ok(v.players.every(p=>!('token' in p || 'choice' in p || 'stock' in p)))
       if(!v.players[i].required)continue
       const d={}
-      if(s.phase==='choose') d.hero=i
-      if(s.phase==='supply') Object.assign(d,{sect:i,types:[0,1],op:'借款',amount:v.debt<10?1:0})
-      if(s.phase==='pack') d.ids=v.stock.slice(0,3).map(c=>c.id)
+      if(s.phase==='choose') d.sect=i
+      if(s.phase==='supply') Object.assign(d,{focus:i%3,training:[2,4].includes(s.round)?0:undefined,op:'借款',amount:v.debt<10?1:0})
+      if(s.phase==='pack') {assert.ok(v.fight.enemy.item); d.ids=v.stock.slice(0,2).map(c=>c.id)}
       if(s.phase==='fight') d.ids=v.bag.slice(0,2).map(c=>c.id)
-      if(s.phase==='retreat') d.leave=i===0
+      if(s.phase==='retreat') {assert.ok(v.fight.next); d.leave=i===0}
       if(s.phase==='market') d.ids=v.players[i].silver>=2?[v.market.at(-1).id]:[]
       const response=await submit(i,v,d)
       assert.ok(!response.error,response.error)
@@ -85,10 +124,14 @@ async function run(count) {
   assert.equal(s.points.length,count)
   assert.equal(market,7)
   assert.equal(rounds,7)
-  assert.equal(sites,42)
+  assert.equal(sites,21)
   assert.ok(s.points.every((p,i)=>i===0||p.total<=s.points[i-1].total))
-  assert.equal((await submit(0,s)).phase,'choose')
-  console.log(count+' 席 · 7 轮 · 42 地点 · 7 次黑市 · 结束及重开通过')
+  assert.ok(s.players.every(p=>p.training[0]===2))
+  assert.ok(s.points.every(p=>p.extra===s.players[p.id].merit))
+  const reset=await submit(0,s)
+  assert.equal(reset.phase,'choose')
+  assert.ok(reset.players.every(p=>p.sect===null&&p.merit===0&&p.training.every(n=>n===0)))
+  console.log(count+' 席 · 7 轮 · 21 地点 · 7 次黑市 · 结束及重开通过')
 }
 try {
   for(const n of [4,5,6]) await run(n)

@@ -1,12 +1,13 @@
 # 武林 · 六派争盟
 
-4～6 名玩家在局域网里共同迎敌，秘密决定出牌和去留。七轮后，凭人脉、战利品、姻缘与角色加分争夺武林盟主。
+4～6 名玩家在局域网里共同迎敌，秘密决定出牌和去留。七轮后，凭人脉、战利品、姻缘与声望争夺武林盟主。
 
 ## 从这里开始
 
 - [试玩规则、启动与测试](jianghu-demo/README.md)记录当前可玩版本。
-- [设计纪要](docs/proposals/2027-01-01-codex-jianghu-contest.md)记录玩法构想和最初的开放问题。
-- [交接评审](docs/proposals/2027-01-01-codex-contest-review.md)记录实际裁定、已知差异与待验证的问题。
+- [六派新徒](docs/proposals/2027-01-01-codex-disciples.md)记录本次试玩改动。
+- [旧版设计纪要](docs/proposals/2027-01-01-codex-jianghu-contest.md)记录玩法构想和最初的开放问题。
+- [旧版交接评审](docs/proposals/2027-01-01-codex-contest-review.md)记录实际裁定、已知差异与待验证的问题。
 - [协作指南](CONTRIBUTING.md)说明分支、工作目录与评审流程。
 
 ## 本机运行

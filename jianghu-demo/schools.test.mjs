@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict'
+import {schools,resolveMove} from './content.mjs'
+const move=(sect,keys,ctx={})=>resolveMove({sect,training:[0,0],guard:0,charged:false},keys.map(key=>({key})),{wave:1,left:0,helpers:0,...ctx})
+assert.equal(schools.length,6)
+assert.equal(move(0,['art']).guard,3)
+assert.equal(move(0,['scheme'],{helpers:0}).power,6)
+assert.equal(move(1,[]).charged,true)
+assert.equal(move(1,['scheme']).charged,true)
+assert.equal(move(2,['art','scheme']).power,12)
+assert.equal(move(3,['art'],{left:2}).power,8)
+assert.equal(move(3,['scheme']).share,true)
+assert.equal(move(4,['art'],{helpers:1}).power,7)
+assert.equal(move(4,['scheme'],{helpers:1}).bond,true)
+assert.equal(move(5,['scheme']).steal,true)
+assert.equal(move(5,['art'],{helpers:0}).power,9)
+console.log('六派招式与锦囊通过')
+const {mission}=await import('./content.mjs')
+for(const [i,ctx] of [{guard:3},{charged:true,art:true},{art:true,trick:true},{leaving:2,leave:true},{helpers:1,played:true},{leave:true,leaving:1,remaining:2}].entries()) {
+  assert.ok(mission(i,ctx))
+  assert.ok(!mission(i,{}))
+}
+assert.ok(!mission(5,{leave:true,leaving:1,remaining:0}))
+const {enemyBonus}=await import('./content.mjs')
+assert.equal(enemyBonus('破绽',1),2)
+assert.equal(enemyBonus('破绽',2),0)
+assert.equal(enemyBonus('合围',2),2)
+assert.equal(enemyBonus('合围',1),0)
+assert.equal(enemyBonus('静守',0),2)
