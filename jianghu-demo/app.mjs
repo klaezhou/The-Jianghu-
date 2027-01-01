@@ -50,6 +50,7 @@ function landing() {
     <label for="name">江湖名</label><input id="name" required maxlength="12" placeholder="单人可留空，默认无名侠客">
     <label for="size">试局人数</label><select id="size"><option value="2">双人对阵 · 1 名陪练</option><option value="3">三人角逐 · 2 名陪练</option><option value="4">四人争盟 · 3 名陪练</option></select>
     <button type="submit" id="solo" formnovalidate>单人开局</button>
+    <a href="/arena" style="display:block;text-align:center;margin:12px 0;color:#75361f;font-weight:700">新战斗 · 见招拆招试招场 ›</a>
     <div class="or">多人联机</div>
     <label for="code">房间号</label><input id="code" inputmode="numeric" maxlength="6" placeholder="留空创建新房间" value="${esc(roomCode)}">
     <button id="enter" class="alt">创建房间</button></form></div><section class="panel lab" id="lab"></section>`

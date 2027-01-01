@@ -1,3 +1,4 @@
+import {arenaRequest} from './arena-room.mjs'
 import {advanceTable} from './tempo.mjs'
 import {startSolo} from './solo.mjs'
 import http from 'node:http'
@@ -9,6 +10,9 @@ import {create,join,act,view} from './game.mjs'
 
 const rooms=new Map()
 const files=new Map([
+  ['/arena',['arena.html','text/html']],
+  ['/arena.css',['arena.css','text/css']],
+  ...['arena','arena-art','arena-ui'].map(name=>['/'+name+'.mjs',[name+'.mjs','text/javascript']]),
   ['/',['index.html','text/html']],
   ['/practice.mjs',['practice.mjs','text/javascript']],
   ['/art.mjs',['art.mjs','text/javascript']],
@@ -63,6 +67,10 @@ async function handle(req,res) {
   if(req.method==='GET' && files.has(path)) {
     const [data,type]=files.get(path)
     return send(res,data,200,type)
+  }
+  if(req.method==='POST'&&['/arena/join','/arena/act','/arena/state'].includes(path)){
+    const result=arenaRequest(path,await input(req))
+    return send(res,{...result,inviteOrigin:inviteOrigin(req)})
   }
   if(req.method!=='POST' || !['/join','/state','/act'].includes(path)) return send(res,{error:'找不到路径'},404)
   const body=await input(req)

@@ -6,6 +6,8 @@
 
 ## 从这里开始
 
+- [见招拆招 · 独立试招场](jianghu-demo/README.md#见招拆招独立试招场)验证华山与武当的起手、手动连招和去留。运行后访问 [本机试招场](http://127.0.0.1:3550/arena)。
+
 - [本局常备牌、十二流心诀与成长难度](docs/proposals/2027-01-02-codex-lasting-deck.md)记录组牌、调息、修炼、本命牌和七轮陪练对照。
 
 - [个人属性栏](docs/proposals/2027-01-02-codex-player-sheet.md)把属性、门派资源和出力合计放回牌桌。
