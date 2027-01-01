@@ -1,5 +1,5 @@
 import {randomInt,randomUUID} from 'node:crypto'
-import {ages, heroes, sites, stats, sects, schools, paths, studyRounds, exitGift, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, encounters, variants, commonKeys, isArt} from './content.mjs'
+import {ages, tactics, heroes, sites, stats, sects, schools, paths, studyRounds, exitGift, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, encounters, variants, commonKeys, isArt} from './content.mjs'
 
 const pick = array => array.length ? array[randomInt(array.length)] : undefined
 const shuffle = array => {
@@ -79,6 +79,8 @@ function startRound(g) {
 function supply(g,p,d) {
   check(Number.isInteger(d.focus)&&common[d.focus],'请选择江湖锦囊')
   if(studying(g))check([0,1,2].includes(d.training)&&p.training[d.training]<2,'请选择修习方向')
+  const tactic=d.tactic??0
+  check(Number.isInteger(tactic)&&tactics[tactic],'请选择战术牌')
   const amount=d.amount
   check(Number.isSafeInteger(amount) && amount>=0 && amount<=999,'金额须为 0～999 的整数')
   if (d.op==='存入') {
@@ -99,9 +101,9 @@ function supply(g,p,d) {
     p.silver-=amount
   } else check(d.op==='跳过' && amount===0)
   if(studying(g))p.choice=d.training
-  const other=pick(indices(common.length).filter(i=>i!==d.focus))
+  const [name,text,key]=tactics[tactic]
   p.stock.push(card('art',p.sect),card('scheme',p.sect),card('common',d.focus),
-    card('secret',p.sect),card('seal',p.sect),card('common',other))
+    card('secret',p.sect),card('seal',p.sect),{id:randomUUID(),source:'战术',type:'锦囊',name,text,key})
 }
 function enemy(g,wave) {
   const attr=(g.order[g.slot]+wave-1)%3
@@ -116,6 +118,11 @@ function startSite(g) {
   g.report=null
   for(const p of g.players) Object.assign(p,{active:true,contract:false,feint:false,recovered:false,bag:[],notice:'',cache:null,charged:false,share:false,steal:false})
   stage(g,'pack')
+}
+function scout(g) {
+  const f=g.fight
+  if(f.wave<f.count&&active(g).some(p=>p.bag.some(c=>c.key==='scout')))g.peek=enemy(g,f.wave+1)
+  else g.peek=null
 }
 function strength(g) {
   const values=[0,0,0]
@@ -144,13 +151,16 @@ function fight(g) {
     const partner=g.players[p.mode.partner]
     const partnerPlayed=!!partner?.choice?.length
     const reserves=p.guard-p.mode.spend
+    const hadQi=p.charged
     const move=resolveStyle(p,cards,{...p.mode,size:g.players.length,partnerPlayed,last:f.wave===f.count,wave:f.wave,left:g.players.length-group.length,helpers:helpers-Number(cards.length>0)})
     totals[e.need[0].attr]+=move.power
     const earned=mission(p.sect,{guard:p.mode.spend,partnerPlayed,charged:p.charged&&!p.mode.hold,art:p.sect===2?cards.some(isArt):cards.some(c=>c.key==='art'),
       trick:cards.some(c=>!isArt(c)),played:cards.length>0,helpers:helpers-Number(cards.length>0)})
     Object.assign(p,{bait:move.bait,stay:move.stay,guard:move.guard,blades:move.blades,charged:move.charged,share:move.share,steal:move.steal})
     const action=partner?'结伴 '+partner.name+(partnerPlayed?' · 应招':' · 落空'):p.mode.hold?'守阴':p.mode.spend?(p.sect===0?'护体':'剑意')+' −'+p.mode.spend:''
-    return {name:p.name,cards,action,reserves,effect:move.effect,recover:move.recover,income:move.income,earned:!!earned,power:move.power,bond:move.bond}
+    const stance=p.sect!==1?'':cards.some(c=>c.key==='art')?
+      (!hadQi?'出剑时无气 · 普通两仪剑':p.mode.hold?'阴式 · 保留蓄气':'阳式 · 已耗气'):''
+    return {name:p.name,cards,action:stance||action,reserves,effect:move.effect,recover:move.recover,income:move.income,earned:!!earned,power:move.power,bond:move.bond}
   })
   const bonus=enemyBonus(e.pattern,helpers,group.length)
   totals[e.need[0].attr]+=bonus
@@ -166,7 +176,8 @@ function fight(g) {
     played[monk].earned=true
   }
   const win=group.length>=e.min && e.need.every(n=>totals[n.attr]>=n.value*group.length)
-  g.report={wave:f.wave,win,bonus,played,totals,count:group.length}
+  g.report={wave:f.wave,win,bonus,played,totals,count:group.length,
+    attr:e.need[0].attr,target:e.need[0].value*group.length}
   const summary=f.name+' · 第 '+f.wave+' 波 '+e.name+' · '+(win?'击败':'败退')+' · '+stats.map((s,i)=>s+(totals[i]/group.length).toFixed(1)).join(' ')
   note(g,summary)
   if(!win) {
@@ -231,6 +242,7 @@ function fight(g) {
     if(f.wave===f.count&&p.contract){
       const item=contact(g);p.items.push(item);reward('押镖成功 · '+item.name)
     }
+    if(line.earned&&!p.completed)line.effect=[line.effect,'师门完成 · 声望＋2'].filter(Boolean).join(' · ')
     awardMission(g,p,played[i].earned)
     const gain=Number(played[i].bond)+Number(f.wave===f.count&&played[i].cards.length>0)
     if(gain) {p.merit+=gain; note(g,p.name+' 声望＋'+gain)}
@@ -241,7 +253,7 @@ function fight(g) {
   if(f.wave===f.count) {
     payout(g,group,true)
     finishSite(g)
-  } else { f.next=enemy(g,f.wave+1); stage(g,'retreat') }
+  } else { f.next=g.peek??enemy(g,f.wave+1); stage(g,'retreat') }
 }
 function discardBag(p) {
   const saved=p.bag.find(c=>c.id===p.cache)
@@ -297,6 +309,20 @@ function retreat(g) {
   }
   for(const p of leaving)awardMission(g,p,mission(p.sect,{leave:true,leaving:leaving.length,remaining:active(g).length-leaving.length}))
   const clash=g.players.length===2&&leaving.length===2
+  for(const p of active(g)){
+    const cards=g.report.played.find(r=>r.name===p.name).cards
+    if(p.choice&&cards.some(c=>c.key==='escape')){
+      const saved=p.bag.filter(c=>!c.temporary)
+      p.stock.push(...saved)
+      p.bag=[]
+      gifts.push(p.name+' 归鞘 · 收回 '+saved.length+' 张')
+    }
+    if(!p.choice&&leaving.length&&active(g).length===leaving.length+1&&cards.some(c=>c.key==='duel')){
+      const c=card('art',p.sect)
+      p.bag.push({...c,temporary:true})
+      gifts.push(p.name+' 独守 · 得临时'+c.name)
+    }
+  }
   if(leaving.length)payout(g,leaving,!clash&&leaving.length===active(g).length,false,blocked)
   const thief=leaving.find(p=>p.sect===3&&g.report.played.some(r=>r.name===p.name&&r.cards.some(c=>c.key==='seal')))
   if(thief&&leaving.length>1&&g.fight.silver){
@@ -315,7 +341,7 @@ function retreat(g) {
   note(g,g.fight.reveal)
   if(active(g).length) {
     const f=g.fight
-    f.wave++; f.enemy=f.next; f.next=null
+    f.wave++; f.enemy=f.next; f.next=null; scout(g)
     stage(g,'fight')
   }
   else finishSite(g)
@@ -413,7 +439,7 @@ function advance(g) {
         note(g,p.name+' 修习'+paths[p.sect][p.choice][0]+' · 第 '+p.training[p.choice]+' 重')
       }
       g.order=shuffle(indices(6)).slice(0,3); startSite(g); break
-    case 'pack': stage(g,'fight'); break
+    case 'pack': scout(g); stage(g,'fight'); break
     case 'fight': fight(g); break
     case 'retreat': retreat(g); break
     case 'result':
@@ -488,7 +514,7 @@ export function view(g,p) {
   const {code,phase,step,revision,round,slot,log,order,market,fight,report,points}=g
   return {solo:!!g.solo,recap:g.solo&&phase==='result'?g.recap:[],code,phase,step,revision,round,slot,log,order,market,fight,report,points,
     me:g.players.indexOf(p),stock:p.stock,bag:p.bag,items:p.items,bank:p.bank,debt:p.debt,
-    bait:p.bait,contract:p.contract,event:p.event,choice:p.choice,cache:p.cache,mode:p.mode,bet:p.bet,notice:p.notice,base:fight?strength(g):null,
+    peek:phase==='fight'&&p.active&&p.bag.some(c=>c.key==='scout')?g.peek:null,bait:p.bait,contract:p.contract,event:p.event,choice:p.choice,cache:p.cache,mode:p.mode,bet:p.bet,notice:p.notice,base:fight?strength(g):null,
     players:g.players.map(q=>({name:q.name,sect:q.sect,training:q.training,recovered:q.recovered,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),
       silver:q.silver,online:Date.now()-q.lastSeen<15000}))}
 }

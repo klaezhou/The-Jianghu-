@@ -1,6 +1,7 @@
+import {lesson,preview as explainMove} from './guide.mjs'
 import {art,face} from './art.mjs'
 import {mountPractice} from './practice.mjs'
-import {ages,stats,sects,schools,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,resolveStyle,disciplines,goals,patternText} from './content.mjs'
+import {ages,stats,sects,schools,tactics,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,resolveStyle,disciplines,goals,patternText} from './content.mjs'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const roomCode=new URL(location.href).searchParams.get('room') || ''
@@ -108,11 +109,22 @@ function studyPanel() {
       return `<label class="choice route"><input type="radio" name="study" value="${i}" ${n===2?'disabled':''}><b>${name} · ${['入门','升二重','已圆满'][n]}</b><small>${pathText(me().sect,i,Math.min(2,n+1))}</small></label>`
     }).join('')}</div>`
 }
+function teaching(){
+  const p=me()
+  const badge=[`护体 ${p.guard}/6`,p.charged?'已蓄气 · 1/1':'未蓄气 · 0/1',`剑意 ${p.blades}/2`,'藏牌 · 每场一张','结伴 · 每波暗选','押退 · 最多 2 银'][p.sect]
+  return `<section class="teaching"><div class="line"><b>${sects[p.sect]} · ${badge}</b><span>${p.completed?'✓ 本轮已得 2 声望':'每轮一次 · 2 声望'}</span></div><p>${lesson(p)}</p></section>`
+}
+function tacticFace([name,text,key]){
+  return face({name,text,key,type:'锦囊',source:'战术'})
+}
 function supply() {
-  return title('第一阶段','钱庄与补给')+`<p>领四张本门牌，再自选一张江湖锦囊，另赠一张不同的随机锦囊。现银 ${me().silver}，存款 ${state.bank}，欠款 ${state.debt}。</p>
+  return title('第一阶段','钱庄与补给')+teaching()+`<p>领四张本门牌，再自选一张江湖锦囊，再选一张战术牌。现银 ${me().silver}，存款 ${state.bank}，欠款 ${state.debt}。</p>
+    <small>每轮办一次。黑市只收现银。借款上限 10 银，终局现银和存款抵债后，每欠 1 银扣 1 分。</small>
     <div class="grid"><div><label for="op">钱庄</label><select id="op">${options(['跳过','存入','取出','借款','还款'])}</select></div>
     <div><label for="amount">金额</label><input id="amount" type="number" min="0" max="999" value="0" disabled></div></div>
     <h3>江湖锦囊 · 自选一张</h3><div class="deck pick">${common.map(([name,text],i)=>`<label class="tile"><input type="radio" name="focus" value="${i}" ${i===0?'checked':''}>${face({type:'锦囊',source:'江湖',key:commonKeys[i],name,text})}</label>`).join('')}</div>
+    <h3>战术牌 · 三选一</h3><p class="muted">和普通锦囊一样，要带进地点才能使用。只有听风令在手中就生效。</p>
+    <div class="deck plans">${tactics.map((t,i)=>`<label class="tile"><input type="radio" name="tactic" value="${i}" ${i===0?'checked':''}>${tacticFace(t)}</label>`).join('')}</div>
     ${studyPanel()}
     <div class="actions">${sendButton('确认补给')}</div>`
 }
@@ -124,13 +136,13 @@ function report() {
   const r=state.report
   if(!r)return ''
   return `<div class="info"><b>第 ${r.wave} 波 · ${r.win?'获胜':'战斗失败'} · ${r.count} 人参战${r.bonus?' · 破敌＋'+r.bonus:''}</b>
-    <p>${stats.map((s,i)=>s+' '+(r.totals[i]/r.count).toFixed(2)).join('　')}</p>
-    ${r.played.map(q=>'<small>'+esc(q.name)+(q.effect?' · '+esc(q.effect):'')+(q.action?' · '+esc(q.action):'')+' ＋'+q.power+'　'+(q.cards.length?itemList(q.cards):'平招')+'</small><br>').join('')}</div>`
+    <p>${stats[r.attr]}合计 ${r.totals[r.attr]} / ${r.target} · ${r.win?'达标':'还差 '+(r.target-r.totals[r.attr])+' 点'}</p>
+    ${r.played.map(q=>'<small>'+esc(q.name)+(q.effect?' · '+esc(q.effect):'')+(q.action?' · '+esc(q.action):'')+' · 出力 '+q.power+'　'+(q.cards.length?itemList(q.cards):'平招')+'</small><br>').join('')}</div>`
 }
 const packLimit=()=>me().sect===3?4:3
 function specialty() {
   const {sect,guard,charged,blades}=me()
-  const hint='<small>'+disciplines[sect]+'</small>'
+  const hint=state.phase==='fight'?'':'<small>'+disciplines[sect]+'</small>'
   if(state.phase==='pack'&&sect===3)return hint+'<label for="cache">藏牌 · 先勾选要带的牌</label><select id="cache"></select>'
   if(state.phase==='retreat'&&sect===5&&state.players.filter(p=>p.active).length>1)
     return hint+'<label for="bet">仅撤出时下注，继续不扣钱</label><select id="bet">'+options(['不押','押 1 银 · 赢 2 / 亏 1','押 2 银 · 赢 4 / 亏 2'].slice(0,me().silver+1))+'</select>'
@@ -139,7 +151,7 @@ function specialty() {
     const price=sect===0?[0,3,6].filter(n=>n<=guard):[0,1,2].filter(n=>n<=blades)
     return hint+(price.length>1?'<label for="spend">'+(sect===0?'护体':'剑意')+'</label><select id="spend">'+price.map(n=>`<option value="${n}">${n?'消耗 '+n+' · 出力＋'+(sect===0?n:[0,3,7][n]):'保留'}</option>`).join('')+'</select>':'')
   }
-  if(sect===1&&charged)return hint+'<label for="hold">两仪剑架势 · 选剑后生效</label><select id="hold"><option value="0">阳 · 耗气爆发</option><option value="1">阴 · 留气取银</option></select>'
+  if(sect===1&&charged&&state.bag.some(c=>c.key==='art'))return '<label for="hold">两仪剑架势 · 选剑后生效</label><select id="hold"><option value="0">阳式 · 耗气，剑力 9</option><option value="1">阴式 · 留气，剑力 4，胜得 2 银</option></select>'
   if(sect===4)return hint+'<label for="partner">暗选搭档</label><select id="partner"><option value="">独行</option>'+state.players.map((p,i)=>p.active&&i!==state.me?`<option value="${i}">${esc(p.name)} · ${sects[p.sect]}</option>`:'').join('')+'</select>'
   return hint
 }
@@ -157,24 +169,39 @@ function battle() {
   const gap=need.value*n-state.base[need.attr]
   const preview=e=>`${esc(e.name)} · ${stats[e.need[0].attr]}均值 ≥ ${e.need[0].value} · ${e.silver} 银和${itemList([e.item])}<br><small>${e.pattern} · ${patternText[e.pattern]}</small>`
   let body='<div class="chips">'+route+'</div>'+title(`第 ${state.slot+1} / 3 地 · 第 ${f.wave} / ${f.count} 波`,f.name)+`<p class="muted">${f.story}</p>`
-  body+=`<div class="oath">${me().completed?'✓ 师门目标已成':`师门 ＋2 · ${goals[me().sect]}`}${me().charged?' · 已蓄气':''}${me().guard?' · 护体 '+me().guard:''}${me().blades?' · 剑意 '+me().blades:''}</div>`
+  if(state.phase==='pack'||state.phase==='fight'&&ready)body+=teaching()
+  else if(me().completed)body+='<p class="oath">✓ 本轮师门已完成 · 2 声望已计入</p>'
   body+='<div class="known">'+paths[me().sect].map(([name],i)=>me().training[i]?'<small>'+name+' · '+pathText(me().sect,i,me().training[i])+'</small>':'').join('')+(me().recovered?'<small>本场已领取二重奖励</small>':'')+'</div>'
   if(['pack','fight'].includes(state.phase)) {
     body+=`<div class="info enemy">${art(7)}<b>${preview(enemy)}</b><p>${n} 人合计还差 ${gap} 点${stats[need.attr]}，每人空手也出 1 点平招。门派招式与破敌加成另计。</p></div>`
   }
+  if(state.peek)body+='<div class="forecast"><b>听风令 · 仅你可见的下一波</b><br>'+preview(state.peek)+'</div>'
   if(state.phase!=='result')body+='<p>暂存区　<b>'+f.silver+' 银</b>　'+itemList(f.items)+'</p>'
   if(state.phase==='pack') {
-    body+='<h3>秘密带牌</h3><p class="warn">最多 '+packLimit()+' 张，除丐帮藏牌外，离场全部作废。</p>'
+    body+='<h3>秘密带牌</h3><p class="warn">最多 '+packLimit()+' 张，不带的牌留在库存。带入后即使用不完也会作废，除非成功藏牌或回收。</p>'
     if(ready)body+=cards(state.stock,packLimit())+specialty()+'<div class="actions">'+sendButton('锁定入场牌')+'</div>'
   } else {
     if(state.phase==='fight'&&f.reveal)body+='<p class="forecast">'+esc(f.reveal)+'</p>'
-    if(state.contract&&me().active)body+='<div class="oath">押镖中 · 通关得人脉，撤退作废</div>'
+    if(state.contract&&me().active&&state.phase!=='result')body+='<div class="oath">押镖中 · 通关得人脉，撤退作废</div>'
     body+=report()
     if(state.phase==='fight'&&ready) {
-      body+='<h3>本波出牌</h3><p>最多两张，招式自动补当前所需属性。</p>'+specialty()+cards(state.bag,2)+'<div class="actions">'+sendButton('确认出牌')+'</div>'
+      body+='<h3>本波出牌</h3><p>最多两张，招式自动补当前所需属性。</p>'+specialty()+cards(state.bag,2)+'<div class="explain" id="explain" aria-live="polite"></div><div class="actions">'+sendButton('确认出牌')+'</div>'
     } else if(state.phase==='retreat') {
+      if(ready)body+='<div class="forecast">当前池中有 '+f.silver+' 银、'+f.items.length+' 件物品。'+(n===1?'只有你在场，现在走可全拿，但不算独退。':state.players.length===2?'两人都撤时，每人分 '+Math.floor(f.silver/2)+' 银，物品散失。':'若恰好两人撤且有人继续，每人先分 '+Math.floor(f.silver/2)+' 银。')+'</div>'
       if(state.report.played.some(q=>q.cards.some(c=>c.key==='seal'&&c.source==='日月神教')))body+='<div class="oath">假退帖已亮 · 日月可花 1 银假退，拦下独退者的宝物和一半银元（向上取整）。</div>'
       body+='<div class="forecast"><b>下一波</b>　'+preview(f.next)+'</div>'
+      const mine=state.report.played.find(q=>q.name===me().name)
+      if(ready&&mine){
+        const has=k=>mine.cards.some(c=>c.key===k)
+        const tips=[]
+        if(has('escape'))tips.push('归鞘符 · 现在真撤可回收 '+state.bag.filter(c=>!c.temporary).length+' 张余牌。')
+        if(has('duel'))tips.push('孤城帖 · 若其他人全走，只剩你，可得临时'+school().art+'。')
+        if(has('stay'))tips.push('压阵旗 · 如果无人撤，所有人下波都能用开路烟。')
+        if(me().sect===3)tips.push('与人同撤完成师门。若只剩自己，无法同撤。')
+        if(me().sect===5)tips.push('至少还有一人留下，你真撤且无人跟退，才算独退。')
+        if(me().sect===1&&me().charged)tips.push('现在离场就会失去蓄气。')
+        if(tips.length)body+='<div class="explain">'+tips.join('<br>')+'</div>'
+      }
       if(ready)body+='<h3>撤出，还是继续？</h3><p>独退全拿。撞退只分整银，余银和物品留场。'+(state.players.length===2?'双退只分整银，余银和宝物散失。':'全撤则分完。')+'末波出牌并通关另得 1 声望。</p>'+specialty()+'<div class="actions"><button data-act data-leave="yes" class="danger">现在撤出</button><button data-act data-leave="no">继续迎敌</button>'+(state.bait&&n>1?'<button data-act data-leave="fake" '+(me().silver<1?'disabled':'')+'>假退留场 · 付 1 银</button>':'')+'</div>'
     } else if(state.phase==='result'&&ready) {
       body+='<div class="actions">'+sendButton(state.slot===2?'进入黑市':'下一地点')+'</div>'
@@ -205,7 +232,7 @@ function phaseContent() {
   if(me().done)return title('已提交','等待其他玩家')+'<p>'+esc(state.notice)+'</p>'
   if(phase==='choose')return choose()
   if(phase==='supply')return supply()
-  if(phase==='market') return title('第三阶段','地下黑市')+'<p>最多买两件，撞单时随机决定顺序。未买到不扣款。</p>'+cards(state.market,2)+'<div class="actions">'+sendButton('确认购买或跳过')+'</div>'
+  if(phase==='market') return title('第三阶段','地下黑市')+'<p>最多买两件，撞单随机排队，只付实际买到的。公共秘籍只计分，锦囊下个地点才能带入。</p>'+cards(state.market,2)+'<div class="actions">'+sendButton('确认购买或跳过')+'</div>'
   if(phase==='event'){
     const [name,story,a,x,b,y,cost,key]=encounters[state.event]
     return title('第四阶段 · 个人奇遇',name)+`<div class="story">${art(state.event)}<p>${story}</p></div><p>${esc(state.notice)} · 现银 ${me().silver}</p>
@@ -233,6 +260,7 @@ function render() {
       catch {$('invite').select();msg('已选中链接，请手动复制')}
     }
     if($('count')) updateCount()
+    if(!prior)window.scrollTo(0,0)
   }
   const side=roster()+playerPanel()+(state.log.length?'<div class="panel"><h3>江湖记录</h3><div class="log">'+state.log.map(s=>'<div>'+esc(s)+'</div>').join('')+'</div></div>':'')
   const aside=document.querySelector('aside')
@@ -254,11 +282,32 @@ function updateCount() {
     const left=state.players.filter(p=>!p.active).length
     const mode=technique()
     const n=state.players.length-left
+    const last=state.fight.wave===state.fight.count
+    const extra=[]
+    if(last&&cards.some(c=>['stay','escape','duel','salvage','crowd'].includes(c.key)))extra.push('末波之后没有去留或下一波，这类牌只提供本波出力。')
+    if(cards.some(c=>c.key==='purse'))extra.push('必须本人打赢末波才能兑现押镖。')
+    if(cards.some(c=>c.key==='scout'))extra.push('打出后不再侦察后续波次。')
+    if($('hold'))$('hold').disabled=!cards.some(c=>c.key==='art')
+    if(!last&&me().sect===1&&!state.bag.some(c=>c.key==='art'))extra.push('当前没有两仪剑。若出招前有气，回风掌获胜可以补剑。')
+    $('explain').textContent=explainMove(me(),cards,mode,last,n)+' '+extra.join(' ')
     const values=Array.from({length:n},(_,helpers)=>{
       const outcomes=mode.partner===null||!helpers?[false]:helpers===n-1?[true]:[false,true]
       return outcomes.map(partnerPlayed=>resolveStyle(me(),cards,{...mode,size:state.players.length,wave:state.fight.wave,left,helpers,partnerPlayed}).power)
     }).flat()
     text+=' · 我的出力 '+Math.min(...values)+(Math.max(...values)>Math.min(...values)?'～'+Math.max(...values):'')+' 点'
+  }
+  if(state.phase==='pack'){
+    const picked=state.stock.filter(c=>selected.includes(c.id))
+    const have=k=>picked.some(c=>c.key===k)
+    const tip=[
+      '想存护体，带伏魔掌或不动明王。',
+      have('art')?'先保留两仪剑，首波平招也能蓄气。':'想完成师门，记得带上两仪剑。',
+      '想合剑，至少带一张武功和一张锦囊。',
+      '先勾牌，再从下方指定想藏的那张。',
+      '想和搭档共同出手，记得带一张能打的牌。',
+      '假退帖用来拦截，夺宝令奖励真撤。'
+    ][me().sect]
+    text+=' · '+(have('scout')?'锁定后可私看第二波。':tip)
   }
   $('count').textContent=text
 }
@@ -295,6 +344,7 @@ $('game').onclick=async e=>{
   if(state.phase==='supply') {
     data.op=$('op').selectedOptions[0].textContent
     data.amount=Number($('amount').value)
+    data.tactic=Number(document.querySelector('input[name=tactic]:checked').value)
     data.focus=Number(document.querySelector('input[name=focus]:checked').value)
     if(studyRounds.includes(state.round)){
       const choice=document.querySelector('input[name=study]:checked')
@@ -320,6 +370,7 @@ $('game').onclick=async e=>{
 }
 $('book').onclick=()=>{
   $('catalog').innerHTML=schools.map((h,i)=>'<h3>'+sects[i]+'</h3><div class="deck">'+[h.art,h.scheme,variants[i][0],variants[i][2]].map((name,j)=>face({name,text:[h.artText,h.schemeText,variants[i][1],variants[i][3]][j],type:j%2?'锦囊':'武功',key:['art','scheme','secret','seal'][j],source:sects[i]})).join('')+'</div>').join('')+'<h3>江湖锦囊</h3><div class="deck">'+common.map(([name,text],i)=>face({name,text,key:commonKeys[i],source:'江湖',type:'锦囊'})).join('')+'</div>'
+  $('catalog').innerHTML+='<h3>战术牌</h3><div class="deck">'+tactics.map(tacticFace).join('')+'</div>'
   $('codex').showModal()
 }
 $('help').onclick=()=>$('guide').showModal()

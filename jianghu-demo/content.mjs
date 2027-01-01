@@ -48,7 +48,7 @@ export function resolveStyle(p,cards,{wave,size=4,left,helpers,spend=0,hold=fals
   const has=k=>cards.some(c=>c.key===k)
   const art=has('art'), scheme=has('scheme'), trick=cards.some(c=>!isArt(c))
   let power=cards.length?0:1
-  for(const {key} of cards) power+=({art:4,scheme:3,open:wave===1?6:4,late:wave>1?6:4,pair:cards.length===2?6:3,secret:4,seal:3,finish:3,solo:2,crowd:3,salvage:3,stay:3,purse:2})[key]
+  for(const {key} of cards) power+=({scout:2,escape:2,duel:3,art:4,scheme:3,open:wave===1?6:4,late:wave>1?6:4,pair:cards.length===2?6:3,secret:4,seal:3,finish:3,solo:2,crowd:3,salvage:3,stay:3,purse:2})[key]
   const s=p.sect
   const seal=has('seal')
   if(s===0)power+=spend
@@ -91,7 +91,7 @@ export const enemies = ['蒙面刀客','追命剑客','白衣术士','断桥双�
 export const treasures = ['白玉令','龙纹印','沉香匣','玄铁剑','金丝软甲','青铜鼎']
 export const books = ['洗髓经','太玄经','无相剑谱','九转心法','天山秘卷','归元诀']
 export const romances = ['月下同游','西窗共雨','梅林相逢','折柳相送','白首之约']
-export const goals=['消耗护体并赢一波','消耗蓄气打出两仪剑并获胜','武功与锦囊同出并获胜','与至少一人同时撤出','自己与暗选搭档都出牌并胜','独自撤出且有人继续']
+export const goals=['消耗护体并赢一波','先蓄气，下波用阳式两仪剑获胜','武功与锦囊同出并获胜','与至少一人同时撤出','自己与暗选搭档都出牌并胜','独自撤出且有人继续']
 export function mission(sect,c) {
   return [c.guard>0,c.charged&&c.art,c.art&&c.trick,c.leave&&c.leaving>=2,
     c.played&&c.partnerPlayed,c.leave&&c.leaving===1&&c.remaining>0][sect]
@@ -130,4 +130,10 @@ export const encounters=[
  ['钱庄分红','掌柜请你重新估一估这笔买卖。','领取分红','得 2 银，每存 3 银再得 1 银','捐出红利','声望＋1',0,'bank'],
  ['镖局夜宴','总镖头邀你坐上主桌。','领赏离席','得 4 银','置办酒席','付 4 银，得人脉及 1 声望',4,'host'],
  ['无名侠骨','山道旁立着一方无字碑。','留名碑上','声望＋1','修缮石碑','付 4 银，得姻缘及 1 声望',4,'stone']
+]
+
+export const tactics=[
+ ['听风令','＋2，带入就能私看下一波敌人和奖励。打出后失去后续侦察。','scout'],
+ ['归鞘符','＋2，胜后立即真撤，收回未打出的非临时入场牌。','escape'],
+ ['孤城帖','＋3，胜后有人撤且只剩你，获得一张临时本门武功。','duel']
 ]

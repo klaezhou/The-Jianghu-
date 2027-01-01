@@ -23,7 +23,7 @@ function decide(v){
       return {sect:pick(schools.map((_,i)=>i).filter(i=>!v.players.some(q=>q.sect===i)))}
     case 'supply': {
       const loan=p.silver<4?Math.min(3,10-v.debt):0
-      return {op:loan?'借款':'跳过',amount:loan,focus:Math.floor(Math.random()*common.length),
+      return {tactic:pick([0,1,2]),op:loan?'借款':'跳过',amount:loan,focus:Math.floor(Math.random()*common.length),
         training:pick([0,1,2].filter(i=>p.training[i]<2))}
     }
     case 'pack': {
