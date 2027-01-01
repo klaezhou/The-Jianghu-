@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>武林 · 六派争盟</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><span class="seal">武</span>六派争盟</div><div id="room"></div><button id="help" class="quiet">玩法</button></div></header>
+<main>
+<div id="alert" role="alert" hidden></div>
+<div id="game"></div>
+</main>
+<dialog id="guide">
+<h2>怎样成为盟主</h2>
+<p>四至六人，从六派六十名侠客中各选一人。七轮从十八岁走到三十六岁，最终积分最高者当选。平分并列。</p>
+<h3>每轮先补给</h3>
+<p>选择钱庄操作，抽取一个门派的武功和一至两类锦囊。每轮抽两本武功、三张锦囊。存款可取，借款上限十银。</p>
+<h3>六地共战</h3>
+<p>每个地点全员重新入场。暗选至多三张牌带入。每波可打出至多两张，所有人的选择锁定后同时公开。没有打出的入场牌也会在退场时作废。</p>
+<p>在场侠客的基础属性、光环和打出的牌相加，除以在场人数。所有指定属性和人数都达标才算击败敌人。用实际数值判定，显示的均值仅供参考。</p>
+<h3>什么时候撤？</h3>
+<p>每波获胜后，若还有敌人，所有在场者秘密选择去留。唯一撤出的人拿走全部暂存奖励。多人撤出时均分银元，余款及物品留在场内。全员撤出或打完末波，剩余奖励随机分配给当时在场的人。</p>
+<p>下一波失败会清空本场暂存区。已领到的奖励保留。每场结算后，全员确认才进入下一地点。</p>
+<h3>黑市与个人事件</h3>
+<p>每人最多选两件商品。若多人抢购，随机决定购买顺序，未买到不扣款。随后所有人抽取个人事件并公开执行。</p>
+<h3>计分</h3>
+<p>人脉 3 分、宝藏 4 分、公共秘籍 5 分、姻缘 2 分，加上角色专属加分。现银及存款先抵扣欠款，每剩一银欠款扣一分。</p>
+<form method="dialog"><button>知道了</button></form>
+</dialog>
+</body></html>

@@ -1,0 +1,76 @@
+import http from 'node:http'
+import {networkInterfaces} from 'node:os'
+import {fileURLToPath} from 'node:url'
+import {readFileSync} from 'node:fs'
+import {randomInt} from 'node:crypto'
+import {create,join,act,view} from './game.mjs'
+
+const rooms=new Map()
+const files=new Map([
+  ['/',['index.html','text/html']],
+  ['/app.mjs',['app.mjs','text/javascript']],
+  ['/content.mjs',['content.mjs','text/javascript']],
+  ['/style.css',['style.css','text/css']]
+])
+for(const [path,[name,type]] of files) {
+  files.set(path,[readFileSync(new URL(name,import.meta.url)),type])
+}
+function send(res,data,status=200,type='application/json') {
+  res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store',
+    'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'})
+  res.end(Buffer.isBuffer(data)?data:JSON.stringify(data))
+}
+async function input(req) {
+  if(req.headers['content-type']!=='application/json') throw Error('需要 JSON 请求')
+  let raw=''
+  req.setEncoding('utf8')
+  for await(const data of req) {
+    raw+=data
+    if(raw.length>8192) throw Error('请求太长')
+  }
+  const body=JSON.parse(raw)
+  if(!body || typeof body!=='object') throw Error('请求内容无效')
+  return body
+}
+function newRoom() {
+  let code
+  do { code=String(randomInt(100000,1000000)) } while(rooms.has(code))
+  return create(code)
+}
+function inviteOrigin(req) {
+  const host=req.headers.host?.split(':')[0]
+  if(!['localhost','127.0.0.1'].includes(host)) return null
+  const networks=networkInterfaces()
+  const addresses=networks.en0 || Object.values(networks).flat()
+  const lan=addresses.find(i=>i.family==='IPv4' && !i.internal)
+  return lan ? 'http://'+lan.address+':'+req.socket.localPort : null
+}
+async function handle(req,res) {
+  const path=req.url.split('?')[0]
+  if(req.method==='GET' && files.has(path)) {
+    const [data,type]=files.get(path)
+    return send(res,data,200,type)
+  }
+  if(req.method!=='POST' || !['/join','/state','/act'].includes(path)) return send(res,{error:'找不到路径'},404)
+  const body=await input(req)
+  if(path==='/join') {
+    const g=body.code?rooms.get(body.code):newRoom()
+    if(!g) throw Error('找不到房间，请核对房间号')
+    const token=join(g,body.name)
+    rooms.set(g.code,g)
+    return send(res,{code:g.code,token})
+  }
+  const g=rooms.get(body.code)
+  const p=g?.players.find(x=>x.token===body.token)
+  if(!p) return send(res,{error:'席位已失效，请重新加入'},401)
+  p.lastSeen=Date.now()
+  if(path==='/act') act(g,p,body)
+  send(res,{...view(g,p),inviteOrigin:inviteOrigin(req)})
+}
+export const server=http.createServer((req,res)=>{
+  handle(req,res).catch(e=>send(res,{error:e instanceof SyntaxError?'请求格式错误':e.message},400))
+})
+if(process.argv[1]===fileURLToPath(import.meta.url)) {
+  const port=Number(process.env.PORT||3540)
+  server.listen(port,'0.0.0.0',()=>console.log('六派争盟 http://localhost:'+port))
+}
