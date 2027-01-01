@@ -9,6 +9,10 @@ const stepName={camp:'整备',market:'地下黑市',event:'个人奇遇',crown:'
 const item=x=>x.type+' · '+x.name+' '+x.points+'分'
 const gearName=c=>tricks[c.gear]?.[0]
 const mark={宝藏:'宝',人脉:'缘',姻缘:'姻',公共秘籍:'卷',锦囊:'计'}
+export function stockCost(c,key){
+ if(!c?.source||c.gear!==key)return ''
+ return c.slot===0&&c.relic==='沉香匣'?'沉香匣保护，本战不耗散牌。':'使用后消耗一张散牌。'
+}
 function banner(v){
  const c=v.campaign
  return `<div class="season">
@@ -23,7 +27,7 @@ export function ledger(v){
  <h2>我的行囊</h2><p>现银 ${c.silver}　存款 ${c.bank}　借款 ${c.debt}　声望 ${c.merit}</p>
  <small>当前 ${v.totals[v.me].score} 分，若现在结算需扣 ${Math.max(0,c.debt-c.bank-c.silver)} 分债务。</small>
  <h3>本轮行程</h3>${c.route.map((x,i)=>`<p>${x.site} · ${foes[x.foe].name}${x.reverse?' · 逆序封招':''}</p><small>首赏 ${item(x.prizes[0])} ／ 追赏 ${item(x.prizes[1])}</small>`).join('')}
- ${c.gear?`<p>随身 · ${gearName(c)}${c.spent?'（已消耗）':''}　${c.relic||''}</p>`:''}
+ ${c.gear?`<p>随身 · ${gearName(c)}${c.spent?'（已消耗）':c.reserve?'（有备用）':stockCost(c,c.gear)}　${c.relic||''}</p>`:''}
  <h3>所学与收藏</h3>
  ${p.traits.map(t=>{const [name,text]=trait(p.school,t);return `<p><b>${name}</b>　${text}</p>`}).join('')}
  ${c.learned.map(k=>`<small>${tricks[k][0]}${k===c.expert?' · 精通':''}　${tricks[k][1]}</small>`).join('')}
@@ -57,7 +61,7 @@ function camp(v){
  <details class="settings"><summary>自选锦囊 · 钱庄${owned.length?' · 佩戴宝藏':''}<small>可选</small></summary><section class="provisions">
   <div><h3>随身锦囊</h3><select name="gear" aria-label="随身锦囊"><option value="auto">自动携带 · 优先新学或精通</option>
    ${c.learned.map(k=>`<option value="${k}">${tricks[k][0]} · ${k===c.expert?'精通':'常备'}</option>`).join('')}
-   ${c.stock.map(x=>`<option value="${x.id}">${x.name} · 散牌</option>`).join('')}</select>
+   ${c.stock.map(x=>`<option value="${x.id}">${x.name} · ${c.learned.includes(x.key)?'同名备用':'散牌'}</option>`).join('')}</select>
    <small id="gearHint">门派牌每战恢复。锦囊每轮一张，用掉就要等下一轮。散牌用后消耗。</small></div>
   <div><h3>钱庄 <small>存 ${c.bank} · 欠 ${c.debt}</small></h3><div class="bank"><select name="op" aria-label="钱庄操作">${['跳过','存入','取出','借款','还款'].map(x=>`<option>${x}</option>`).join('')}</select>
   <input type="number" name="amount" aria-label="金额" value="0" min="0" max="999" inputmode="numeric"></div><small>最多借 10 银。终局以存款和现银抵债。</small></div>
@@ -71,7 +75,7 @@ function market(v){
  <form id="journey"><div class="bazaar">${c.market.map(x=>`<label class="offer">
    <input type="checkbox" name="goods" value="${x.id}" ${x.price>c.silver?'disabled':''}>
    <span class="coin">${x.price} 银</span><i>${mark[x.type]}</i>
-   <b>${x.name}</b><small>${x.type}${x.points?' · '+x.points+' 分':' · 一次性散牌'}</small>
+   <b>${x.name}</b><small>${x.type}${x.points?' · '+x.points+' 分':x.key===c.expert?' · 已精通，无须买':c.learned.includes(x.key)?' · 已学，可备第二战':' · 一次性散牌'}</small>
    <small>${x.text||relics[x.name]||''}</small></label>`).join('')}</div>
  ${action('buy','跳过黑市','可用 '+c.silver+' 银')}</form>`
 }
@@ -111,9 +115,12 @@ export function updateForm(v,f){
  }else if(v.phase==='camp'){
    const id=d.get('gear'),book=c.stock.find(x=>x.id===id)
    const k=id==='auto'?(tricks[d.get('study')]?d.get('study'):c.expert||c.learned[0]):book?.key||id
-   if(k)f.querySelector('#summary').textContent='本轮带「'+tricks[k][0]+'」 · '+(book?'散牌，用后消耗':k===c.expert||v.round===6&&k===d.get('study')?'两战都可用':'两战限用一次')+(d.get('op')!=='跳过'?' · '+d.get('op')+(d.get('amount')||0)+' 银':'')
-   if(k)f.querySelector('#gearHint').textContent=tricks[k].join(' · ')+(book?' 用后消耗。':k===c.expert||v.round===6&&k===d.get('study')?' 每战恢复。':' 两战限用一次。')
+   const expert=k===c.expert||v.round===6&&k===d.get('study')
+   const backup=book&&(c.learned.includes(k)||k===d.get('study'))
    const y=c.items.find(x=>x.id===d.get('relic'))
+   const rule=!expert&&y?.name==='沉香匣'?(book&&!backup?'首战不耗散牌，次战使用才消耗':'两战都能用，不耗散牌'):expert?'已精通，每战恢复':backup?'先用常备，第二次才耗散牌':book?'散牌，用后消耗':'两战限用一次'
+   if(k)f.querySelector('#summary').textContent='本轮带「'+tricks[k][0]+'」 · '+rule+(d.get('op')!=='跳过'?' · '+d.get('op')+(d.get('amount')||0)+' 银':'')
+   if(k)f.querySelector('#gearHint').textContent=tricks[k].join(' · ')+' '+rule+'。'
    if(f.querySelector('#relicHint'))f.querySelector('#relicHint').textContent=y?relics[y.name]:'可佩一件，每轮最多触发一次。'
    const op=d.get('op'),a=f.elements.amount
    a.disabled=op==='跳过'

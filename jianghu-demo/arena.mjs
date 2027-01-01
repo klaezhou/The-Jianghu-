@@ -1,3 +1,4 @@
+import {compareChase,shareNote} from './arena-review.mjs'
 import {foes,extraCards,newKits,master,rewards,sealTargets} from './arena-content.mjs'
 import {techniques,answerEffects,hunt,frees,fills} from './arena-styles.mjs'
 // One encounter. Card definitions are shared with the table, hidden moves stay on the server.
@@ -69,9 +70,10 @@ export function options(g,i){
     }
   }
   if(g.phase==='chase'){
-    add('leave','撤出','仅你撤就拿走'+(g.prizes??rewards(g.foe))[0].name+'和 2 银。'+(g.players.length===2?'双退各得 1 银，物品散失。':'多人撤且有人追，只分整银。全撤则分完。'))
-    add('block','拦路','还要有人追斩才能擒敌。')
-    add('cut','追斩',p.relic==='玄铁剑'?'若只有你留下，玄铁剑自动拦路。':g.block||p.trap?'已经拦路，出斩即可。':p.school==='日月'&&p.traits.includes('path0')?'若只有你留下，自带拦路。':'需要另一人拦路或出绝招。')
+    const first=(g.prizes??rewards(g.foe))[0]
+    add('leave','撤出','独退拿'+(first.type||first.name)+' '+first.points+' 分和 2 银。'+(g.players.length===2?'双退各得 1 银，物品散失。':'多人撤且有人追，只分整银。全撤则分完。'))
+    add('block','拦路',g.block?'全队已拦路。你不出斩，等同伴出斩。':'自己不出斩，配合同伴的追斩。')
+    add('cut','追斩',g.foe==='kite'?'仅你出斩且有人拦路才能擒敌。':p.relic==='玄铁剑'?'若只有你留下，玄铁剑自动拦路。':g.block||p.trap?'已经拦路，出斩即可。':p.school==='日月'&&p.traits.includes('path0')?'若只有你留下，自带拦路。':'需要另一人拦路或出绝招。')
     if(has('hook'))card('hook',cards.hook[1],{swing:true})
     if(has('banner'))card('banner',cards.banner[1],{block:true})
     const heavy=g.moves[i].id==='heavy'&&p.traits.includes('path1')&&!g.moves[i].sealed
@@ -83,8 +85,12 @@ export function options(g,i){
 }
 function reveal(g){
   const ps=g.players,choices=ps.map(p=>p.choice)
+  if(g.phase==='chase'){
+    g.reviews=ps.map((p,i)=>options(g,i).filter(m=>m.id!==choices[i].id)
+      .map(m=>({id:m.id,name:m.name,text:compareChase(g,choices,i,m)})))
+  }
   const lines=choices.map((m,i)=>({school:ps[i].school,name:m.name,art:m.back?[]:m.cost,detail:''}))
-  const log=(i,text)=>{lines[i].detail=[lines[i].detail,text].filter(Boolean).join(' · ')}
+  const log=(i,text)=>{if(lines[i].name===text||lines[i].name.endsWith(' · '+text))return;lines[i].detail=[lines[i].detail,text].filter(Boolean).join(' · ')}
   const report={phase:g.phase,lines,text:''}
   g.history.push(report)
   ps.forEach((p,i)=>{
@@ -118,7 +124,7 @@ function reveal(g){
       for(const x of g.moves)if(x.wasSealed&&frees(m,x.seat,i)){
         if(x.seat!==i){
           g.helpers.push(i)
-          g.turning=p.school+'用'+m.name+'救回了'+ps[x.seat].school+'的'+x.name+'。'
+          g.turning=p.school+(m.back?'弃牌':'用'+m.name.split(' · ')[0])+'救回了'+ps[x.seat].school+'的'+x.name+'。'
         }
         x.sealed=false;log(i,'解封'+x.name)
       }
@@ -152,9 +158,19 @@ function reveal(g){
     }
     for(const x of g.moves.filter(x=>x.wasSealed)){
       const same=choices.flatMap((m,i)=>frees(m,x.seat,i)?[ps[i].school]:[])
-      if(same.length>1)g.turning=same.join('、')+'同时去救'+x.name+'。'+(g.block?'合力替全队拦住了退路。':'多人同时出手，无人获得独力救场的声望。')
+      if(same.length>1)g.turning=same.join('、')+'同时去救'+x.name+'。'+(g.block?'全队已拦路。':'多人同时出手，无人获得独力救场的声望。')
     }
     if(!g.turning&&g.rescuer!=null)g.turning=ps[g.rescuer].school+'独力救场，其他人都留了招。'
+    if(g.missing.length){
+      // Distinguish redundant fills from two players rescuing the same card.
+      for(const k of g.targets){
+        const actors=choices.flatMap((m,i)=>fills(m,k)||g.moves.some(x=>x.slot===k&&x.wasSealed&&frees(m,x.seat,i))?[ps[i].school]:[])
+        if(actors.length>1){
+          g.turning=actors.join('、')+'都去救了'+marks[k]+'，却漏了'+g.missing.map(s=>marks[s]).join('、')+'。'
+          break
+        }
+      }
+    }
     if(choices.every(m=>m.id==='hold'))g.turning='大家都在等别人出手，最后没有人救场。'
     g.phase=g.missing.length?'end':'chase'
     report.text=g.missing.length?'未完成'+g.missing.map(k=>marks[k]).join('、')+'，首赏落空':'破局成功，首赏入池'
@@ -180,7 +196,7 @@ function reveal(g){
     else if(stayed.length===1&&g.caught)g.finale=stayed[0].school+'独自留下，拿到了整份追赏。'
     else if(!stayed.length&&clash)g.finale='两人都想独拿首赏，结果各得 1 银，物品散失。'
     else if(stayed.length&&!cut&&!block)g.finale='追击缺少拦路和出斩。'
-    if(left.length>1&&stayed.length)report.text=left.length+' 人同撤，只分整银。'+report.text
+    if(left.length>1&&stayed.length)report.text=left.length+' 人同撤，'+(left.length===2?'各得 1 银。':'2 银不够分，全都空手撤出。')+report.text
     if(left.length===1)report.text=left[0].school+'独退拿走首赏。'+report.text
     g.phase='end'
   }
@@ -214,7 +230,7 @@ export function lock(g,i,step,id){
   if(g.players.every(q=>q.choice))reveal(g)
 }
 export function snapshot(g,i){
-  const {players,...state}=g,p=players[i]
-  return {...state,me:i,hand:p.hand,selected:p.choice?.id,options:options(g,i),
+  const {players,reviews,...state}=g,p=players[i]
+  return {...state,me:i,alternatives:reviews?.[i],shareNote:shareNote(g,i),hand:p.hand,selected:p.choice?.id,options:options(g,i),
     players:players.map(({hand,choice,...pub})=>({...pub,ready:!!choice}))}
 }

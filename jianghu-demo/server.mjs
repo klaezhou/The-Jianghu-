@@ -14,7 +14,7 @@ const files=new Map([
   ['/campaign.css',['campaign.css','text/css']],
   ['/arena',['arena.html','text/html']],
   ['/arena.css',['arena.css','text/css']],
-  ...['arena','arena-art','arena-ui','arena-content','arena-styles','arena-reading','campaign-ui'].map(name=>['/'+name+'.mjs',[name+'.mjs','text/javascript']]),
+  ...['arena','arena-art','arena-ui','arena-content','arena-styles','arena-reading','arena-review','campaign-ui'].map(name=>['/'+name+'.mjs',[name+'.mjs','text/javascript']]),
   ['/',['index.html','text/html']],
   ['/practice.mjs',['practice.mjs','text/javascript']],
   ['/art.mjs',['art.mjs','text/javascript']],

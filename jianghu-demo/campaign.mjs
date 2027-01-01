@@ -33,7 +33,7 @@ function camp(c){
   c.slot=0
   c.phase='camp'
   c.fight=null
-  for(const p of w.players)Object.assign(p,{relic:null,gear:null,source:null,spent:false})
+  for(const p of w.players)Object.assign(p,{relic:null,gear:null,source:null,reserve:null,spent:false})
 }
 function start(r){
   const world=create(r.code)
@@ -64,7 +64,12 @@ function preparation(c,p,d){
   // Validate on a private draft. Money and public traits change only on reveal.
   const funds={silver:p.silver,bank:p.bank,debt:p.debt}
   transact(funds,d)
-  return {...funds,traits,expert,learned,gear:copy?.key??gearId,source:copy?.id??null,relic:relic?.name??null}
+  const gear=copy?.key??gearId
+  // Only a deliberately equipped copy may be spent. The permanent card goes first.
+  const known=learned.includes(gear)
+  const source=known?null:copy.id
+  const reserve=known&&gear!==expert?copy?.id??null:null
+  return {...funds,traits,expert,learned,gear,source,reserve,relic:relic?.name??null}
 }
 function encounter(c){
   const w=c.world,ps=w.players,route=c.route[c.slot],n=c.history.length
@@ -100,7 +105,10 @@ function finish(c){
       const repeat=!p.source&&p.gear===p.expert
       const recover=!repeat&&c.slot===0&&p.relic==='沉香匣'
       if(recover)trigger(0,0,'保住锦囊')
-      if(!recover&&!repeat){
+      if(!recover&&!repeat&&p.reserve&&c.slot===0){
+        p.source=p.reserve
+        p.reserve=null
+      }else if(!recover&&!repeat){
         p.spent=true
         if(p.source)p.stock=p.stock.filter(x=>x.id!==p.source)
       }
@@ -117,7 +125,8 @@ function finish(c){
     p.merit+=q.merit
     p.items.push(...q.items)
   }
-  c.history.push({age:ages[w.round],site:c.route[c.slot].site,foe:g.foe,result:g.result,scores:g.players.map(q=>q.score)})
+  const actions=g.stayed?g.players.map((_,i)=>!g.stayed.includes(i)?'撤':g.cutters.includes(i)?'斩':'拦'):null
+  c.history.push({actions,age:ages[w.round],site:c.route[c.slot].site,foe:g.foe,result:g.result,scores:g.players.map(q=>q.score)})
 }
 function market(c){
   const w=c.world
@@ -175,6 +184,7 @@ function companions(r,decide){
       let left=p.silver
       const ids=[]
       for(const x of shuffle(w.market)){
+        if(x.type==='锦囊'&&x.key===p.expert)continue
         if(ids.length<2&&left>=x.price){left-=x.price;ids.push(x.id)}
       }
       submit(r,i,'buy',{ids})
@@ -209,7 +219,7 @@ export function campaignView(r,i){
   const campaign={
     age:ages[w.round],slot:c.slot,route:c.route,topic:topic[w.round],history:c.history,
     silver:p.silver,bank:p.bank,debt:p.debt,merit:p.merit,items:p.items,stock:p.stock,
-    gear:p.gear,spent:p.spent,source:!!p.source,expert:p.expert,learned:p.learned,relic:p.relic,
+    gear:p.gear,spent:p.spent,source:!!p.source,reserve:!!p.reserve,expert:p.expert,learned:p.learned,relic:p.relic,
     studies:phase==='camp'?studies(w,p):[],market:phase==='market'?w.market:[],
     event:phase==='event'?personalEvent(w,p):null,report:c.reports[i]||'',
     points:phase==='crown'?w.points:null,log:w.log.slice(0,12),ready

@@ -67,3 +67,28 @@ for(const relic of ['','沉香匣','白玉令','龙纹印','玄铁剑','金丝�
  assert.ok(!('event' in view(1).players[0]))
 }
 console.log('六件宝藏与整备隔离、锦囊保留和消耗、同购只扣一次通过')
+
+for(const spend of [true,false]){
+ const {both,p,view}=table('',{stock:[{id:'spare',key:'mist'}]})
+ both('fly','qi');both('mist','hold');both('return','leave')
+ assert.equal(p.stock.length,1,'优先用常备牌，保留同名散牌')
+ both('next','next')
+ assert.ok(view().hand.includes('mist'))
+ assert.equal(view().campaign.source,true)
+ both('fly','qi')
+ if(spend){
+   both('save:mist:1','hold');both('leave','leave')
+ }else both('hold','hold')
+ assert.equal(p.stock.length,spend?0:1)
+}
+console.log('主动带同名散牌，常备先用、次战实用才耗散牌通过')
+{
+ const {stockCost}=await import('./campaign-ui.mjs')
+ const {both,view,p}=table('沉香匣',{stock:[{id:'copy',key:'needles'}]})
+ assert.match(stockCost(view().campaign,'needles'),/沉香匣.*不耗/)
+ assert.equal(stockCost(view().campaign,'fly'),'')
+ both('fly','qi');both('save:needles:0','hold');both('leave','leave')
+ both('next','next')
+ assert.equal(p.stock.length,1)
+ assert.match(stockCost(view().campaign,'needles'),/消耗/)
+}

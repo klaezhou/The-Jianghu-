@@ -1,7 +1,8 @@
 import {launchCampaign,actCampaign,campaignView} from './campaign.mjs'
 import {randomInt,randomUUID} from 'node:crypto'
 import {battle,lock,options,snapshot} from './arena.mjs'
-import {schools,order,upgrades} from './arena-content.mjs'
+import {fills,frees} from './arena-styles.mjs'
+import {schools,order,upgrades,rewards} from './arena-content.mjs'
 
 const rooms=new Map()
 const pick=xs=>xs[randomInt(xs.length)]
@@ -25,19 +26,19 @@ function start(r,reset=false){
   prepare(r)
 }
 // All companions commit before the human. No peeking at locked moves.
-function decide(g,i,scene){
+export function decide(g,i,scene,roll=randomInt){
+  const pick=xs=>xs[roll(xs.length)]
   const list=options(g,i),p=g.players[i]
-  const byId=(...ids)=>ids.map(id=>list.find(m=>m.id===id)).filter(Boolean)
   const practice=!['free','tour','campaign'].includes(scene)
   if(g.phase==='open'){
     if(practice)return {华山:'fly',武当:'qi',少林:'guard',峨眉:'guard'}[p.school]
     // Vary the missing role without seeing the player's move. In larger
     // parties the second companion usually handles the third objective.
-    if(i===2&&randomInt(100)<85)return 'guard'
+    if(i===2&&roll(100)<85)return 'guard'
     const bait=p.school==='少林'||p.school==='日月'
     const target=g.foe==='judge'?'hit':'break'
     const preferred=bait&&g.foe!=='mirror'?target:i===3?'hit':'break'
-    const slot=randomInt(100)<(g.foe==='mirror'?55:70)?preferred:preferred==='hit'?'break':'hit'
+    const slot=roll(100)<(g.foe==='mirror'?55:70)?preferred:preferred==='hit'?'break':'hit'
     return pick(list.filter(m=>m.cost.length&&m.slot===slot)).id
   }
   if(g.phase==='answer'){
@@ -45,23 +46,45 @@ function decide(g,i,scene){
     const mirror=list.find(m=>m.cost[0]==='mirror'&&!m.back&&!m.parent)
     if(scene==='assist')return mirror?.id||'hold'
     const missing=g.missing
+    const covers=(m,k)=>fills(m,k)||g.moves.some(x=>x.sealed&&x.slot===k&&frees(m,x.seat,i))
+    const double=list.filter(m=>missing.filter(k=>covers(m,k)).length>1)
+    if(missing.length>1&&double.length&&roll(4)!==0)return pick(double).id
+    if(roll(100)<(i>missing.length?60:missing.length===1?26:10))return 'hold'
     const gap=missing[(i-1)%missing.length]
-    const helps=m=>m.all||m.pair&&gap!=='guard'||m.fill===gap||m.free!=null&&g.moves[m.free].slot===gap
-    const double=list.filter(m=>m.all||m.pair||m.free!=null&&m.fill&&g.moves[m.free].slot!==m.fill)
-    if(missing.length>1&&double.length&&randomInt(4)!==0)return pick(double).id
-    if(randomInt(100)<(i>missing.length?60:missing.length===1?26:10))return 'hold'
-    const suited=list.filter(m=>!m.back&&helps(m))
+    const suited=list.filter(m=>!m.back&&covers(m,gap))
     if(suited.length)return pick(suited).id
+    const native=list.filter(m=>!m.back&&missing.some(k=>covers(m,k)))
+    if(native.length&&roll(100)<38)return pick(native).id
     return pick(list.filter(m=>m.back&&m.fill===gap)).id
   }
   if(scene==='assist'&&g.block)return 'leave'
   if(scene==='double')return i===1?'block':i===2?'cut':'leave'
-  if(randomInt(100)<(g.foe==='kite'?23:38))return 'leave'
-  const ultimate=list.find(m=>m.both||m.strike||m.swing||m.block)
-  if(g.foe==='kite'&&i>1)return 'block'
-  if(ultimate&&randomInt(4))return ultimate.id
-  if(g.block||p.trap)return 'cut'
-  return pick(byId('cut','block')).id
+  // Read only the public stakes, the revealed table and this seat's legal moves.
+  // Distinct appetites make past choices useful without scripting a result.
+  const [first,extra]=g.prizes??rewards(g.foe)
+  const kite=g.foe==='kite'
+  const ownCut=list.find(m=>m.both||m.strike||m.swing)
+  const lone=p.trap||p.relic==='玄铁剑'||p.school==='日月'&&p.traits.includes('path0')
+  const cover=list.find(m=>m.id==='master4'||m.id==='master5')
+  const brave=ownCut||cover||g.block||lone
+  const appetite={华山:2,武当:-6,少林:-4,峨眉:6,丐帮:13,日月:-9}[p.school]
+  // With one item per bounty the third pursuer may get only silver.
+  // More rivals, especially rivals who can supply a slash, make retreat tempting.
+  const crowd=(g.players.length-2)*5
+  const leave=33+appetite+(first.points-extra.points)*6+(brave?-11:8)+crowd
+  if(roll(100)<Math.max(10,leave))return 'leave'
+  if(cover&&roll(100)<80)return cover.id
+  if(kite){
+    const threat=g.players.some((q,j)=>j!==i&&(q.trap||q.token&&(q.qi||q.shadow||g.moves[j].wasSealed)))
+    const chance=(g.players.length===2?55:38)+(ownCut||lone?16:0)-(threat?16:0)
+    if(roll(100)>=chance)return 'block'
+    return ownCut?.id||'cut'
+  }
+  if(ownCut?.both||ownCut?.strike)return ownCut.id
+  if(g.block||lone)return 'cut'
+  if(list.some(m=>m.id==='banner'))return 'banner'
+  if(ownCut&&roll(100)<70)return ownCut.id
+  return roll(2)?'cut':'block'
 }
 function prepare(r){
   if(!r.solo||r.g.phase==='end')return

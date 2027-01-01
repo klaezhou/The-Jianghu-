@@ -1,9 +1,9 @@
-import {journeyScreen,ledger,updateForm,journeyData} from './campaign-ui.mjs'
+import {journeyScreen,ledger,stockCost,updateForm,journeyData} from './campaign-ui.mjs'
 import {foeArt,moveArt} from './arena-art.mjs'
 import {cards,marks,kits} from './arena.mjs'
 import {schools,styles,order,foes,paths,master,rewards} from './arena-content.mjs'
 import {frees,fills} from './arena-styles.mjs'
-import {readSeat,previewAnswer} from './arena-reading.mjs'
+import {readSeat,previewAnswer,actionText} from './arena-reading.mjs'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -30,12 +30,14 @@ async function post(path,payload){
 }
 function accept(v){
   if(state&&v.rev<=state.rev)return
+  const reviewing=$('game').querySelector('.review[open]')
   const change=!state||state.phase!==v.phase||state.round!==v.round||state.match!==v.match
   // Peer locks must not erase an unfinished bank form or a market selection.
   if(!change&&v.campaign&&$('journey')&&!v.voted){state=v;return}
   if(change||v.selected){selected=v.selected||'';back=false;targetCard=''}
   state=v
   render()
+  if(!change&&reviewing&&$('game').querySelector('.review'))$('game').querySelector('.review').open=true
   if(change){
     $('intel').close()
     scrollTo(0,0)
@@ -153,6 +155,7 @@ function inspectSeat(i){
   $('intelBody').innerHTML=`<div class="eyebrow">公开线索 · ${esc(v.names[i])}</div>
     <h2>${s} · ${readSeat(v,i)}</h2>
     <p>${v.campaign||v.scene==='tour'?'累计 '+v.totals[i].score+' 分 · ':''}${p.token?'可变招':'已变招'}${p.qi?' · 已蓄气':''}${p.shadow?' · 有剑影':''}</p>
+    ${recent(v,i)?`<p>最近去留，从左到右 · 撤为撤出，拦为只拦路，斩含独追。</p>${recent(v,i)}`:''}
     <p>${v.history.map(h=>phases[h.phase]+' · '+h.lines[i].name).join('　')||'还没有揭晓起手'}</p>
     ${p.traits.map(t=>{const [name,rule]=trait(s,t);return `<p><b>${name}</b>　${rule}</p>`}).join('')}
     <h3>本战招式图鉴</h3><small>只标记公开打出的牌。背面弃牌与未揭晓的选择保密。</small>
@@ -181,7 +184,12 @@ function card(key){
   const on=chosen()?.cost.includes(key)||targetCard===key
   const chain=!!list[0]?.parent&&!on
   const tag=on?'已选':back?'救场':chain?'接招':state.phase==='open'&&slot?marks[slot]:list.length?'可出':'候招'
-  const hint=on&&chosen()?.parent&&chosen().cost[1]===key?chosen().tip:back?'背面弃掉此牌，救一招或补一处。不触发原牌效果。':chain||state.phase!=='open'&&list.length===1?list[0].tip:rule
+  const current=chosen()
+  let hint=rule
+  if(back)hint='背面弃掉此牌，救一招或补一处。不触发原牌效果。'
+  else if(on&&current?.cost.at(-1)===key&&!targetCard)hint=current.tip
+  else if(state.phase!=='open'&&list.length)hint=actionText(key,list)
+  hint=stockCost(state.campaign,key)+hint
   return `<button data-card="${key}" class="card ${on?'played':chain?'link':list.length?'':'dim'}" aria-pressed="${on}" ${!list.length&&!on?'disabled':''}>
     <span class="picture">${moveArt(key)}<em>${tag}</em></span>
     <strong>${name}</strong><small>${hint}</small></button>`
@@ -203,16 +211,22 @@ function lesson(v){
    return v.foe==='mirror'?'和同伴选到同一位置，两招都会被封。':v.foe==='kite'?'留意破甲会被封。追击时只能有一人出斩。':'第一张击中会被封。另一剑能顶上，也可以等下一手解围。'
  }
  if(x.sealed&&p.shadow&&!p.traits.includes('path0'))return '飞燕剑被封了。燕返能救回原剑，留招则要赌同伴替你解封。'
- if(v.options.some(m=>!m.back&&m.free!=null&&m.fill))return '先点解封牌，再接亮起的后招。整套只用一次变招。'
+ if(v.missing.length>1&&v.options.some(m=>m.id.startsWith('heavy:')))return '重剑让剑穗能补任意一处。另一处要靠同伴，别救到一起。'
+ if(v.options.some(m=>m.parent&&m.free!=null&&m.fill))return '先点解封牌，再接亮起的后招。整套只用一次变招。'
  if(!v.options.some(m=>m.cost.length&&!m.back))return '没有合适的正面招式。可以弃一张牌救场，也可以等别人出手。'
  return '出手能补缺口。留招能保住追击机会，但全桌都留招就会输。'
+}
+function recent(v,i){
+ if(v.phase!=='chase'||!v.campaign)return ''
+ const plays=v.campaign.history.filter(h=>h.actions).slice(-3).map(h=>h.actions[i])
+ return plays.length?`<span class="tells" aria-label="此前去留，由早到晚">此前 ${plays.map(k=>`<i class="tell-${k}">${k}</i>`).join('')}</span>`:''
 }
 function briefSeats(v){
  return `<div class="companions">${v.players.map((p,i)=>{
    const first=(v.reverse?(v.lead+v.size-1)%v.size:v.lead)===i
    const move=v.moves[i]
    const tell=v.phase==='chase'?readSeat(v,i):move?move.name+(move.sealed?' · 被封':' · 生效'):p.ready?'已锁定':'选招中'
-   return `<button data-seat="${i}" class="${i===v.me?'mine':''}"><b>${p.school}${i===v.me?' · 我':''}${v.round>1?' '+v.totals[i].score+'分':''}</b>${first?' <i>先</i>':''}<small>${tell}</small></button>`
+   return `<button data-seat="${i}" class="${i===v.me?'mine':''}"><b>${p.school}${i===v.me?' · 我':''}${v.round>1?' '+v.totals[i].score+'分':''}</b>${first?' <i>先</i>':''}<small>${tell}</small>${recent(v,i)}</button>`
  }).join('')}</div>`
 }
 function focusHand(){
@@ -260,8 +274,9 @@ function command(){
   const v=state,m=targetCard?null:chosen()
   if(v.campaign&&!m&&!targetCard)return ''
   const forecast=previewAnswer(v,m)
+  const spending=m?.cost.map(key=>stockCost(v.campaign,key)).join('')||''
   const label=m?.parent?'撤回后招':'撤回'
-  return `<div class="command"><div aria-live="polite"><b>${m?m.name:targetCard?'请选目标':'尚未出招'}</b><small>${m?m.tip:v.phase==='chase'?'与同伴同时亮出决定':'点选后可改招，锁定后同时揭晓。'}</small>${forecast?`<small class="forecast">${forecast}</small>`:''}</div>
+  return `<div class="command"><div aria-live="polite"><b>${m?m.name:targetCard?'请选目标':'尚未出招'}</b><small>${spending}${m?m.tip:v.phase==='chase'?'与同伴同时亮出决定':'点选后可改招，锁定后同时揭晓。'}</small>${forecast?`<small class="forecast">${forecast}</small>`:''}</div>
   ${m||targetCard?`<button id="undo">${label}</button>`:''}
   <button class="primary" id="commit" ${m?'':'disabled'}>${m?.parent?'锁定连招':v.phase==='chase'?'锁定去留':'锁定出招'}</button></div>`
 }
@@ -281,14 +296,23 @@ function standings(){
   <div class="standing"><small>门派</small>${v.past.map(h=>`<small>${foes[h.foe].name}</small>`).join('')}<small>合计</small></div>
   ${rank.map(x=>`<div class="standing ${x.i===v.me?'mine':''}"><b>${v.schools[x.i]}${x.i===v.me?' · 我':''}</b>${v.past.map(h=>`<span>${h.scores[x.i]}</span>`).join('')}<strong>${x.score} 分 · ${x.silver} 银</strong></div>`).join('')}</section>`
 }
+function review(v){
+  if(!v.alternatives?.length)return ''
+  return `${v.shareNote?`<p class="split-note">${v.shareNote}</p>`:''}
+    <details class="review"><summary>换一手看看 · 当时我选了${v.history.at(-1).lines[v.me].name}</summary>
+      <small>其他人出招不变。只试算两份赏，共分物品不重抽，不含额外收益。</small>
+      ${v.alternatives.map(x=>`<div><b>${x.name}</b><span>${x.text}</span></div>`).join('')}
+    </details>`
+}
 function result(){
   const v=state,tour=v.scene==='tour'||!!v.campaign,final=v.scene==='tour'&&v.round===3
   return `<section class="result">${final?standings():''}
     <div class="eyebrow">第 ${v.campaign?v.campaign.slot+1:v.round} 战　／　${foes[v.foe].name}</div><h2>${v.result}</h2>
     ${v.campaign&&(v.finale||v.turning)?`<div class="turning">${[v.turning,v.finale].filter(Boolean).join(' ')}</div>`:''}
     ${reveals(v.history.at(-1))}
+    ${review(v)}
     ${v.upgrades.length?growth():''}
-    ${v.players.map((p,i)=>`<div class="score"><span><b>${p.school} · ${i===v.me?'我':esc(v.names[i])}</b><small>${p.items.map(x=>x.name+' ＋'+x.points).join(' · ')||'未得物品'}${p.merit?' · 声望 ＋'+p.merit:''}${p.bonus?' · '+p.bonus:''}${p.saved.length?' · 收回'+p.saved.join('、')+(tour?' ＋'+p.saved.length+' 银':''):''}</small></span><strong>${p.score} 分</strong><span>${p.silver} 银${tour?`<small>累计 ${v.totals[i].score} 分 · ${v.totals[i].silver} 银</small>`:''}</span></div>`).join('')}
+    ${v.players.map((p,i)=>`<div class="score"><span><b>${p.school} · ${i===v.me?'我':esc(v.names[i])}</b><small>${p.items.map(x=>(x.type?x.type+' · ':'')+x.name+' ＋'+x.points).join(' · ')||'未得物品'}${p.merit?' · 声望 ＋'+p.merit:''}${p.bonus?' · '+p.bonus:''}${p.saved.length?' · 收回'+p.saved.join('、')+(tour?' ＋'+p.saved.length+' 银':''):''}</small></span><strong>${p.score} 分</strong><span>${p.silver} 银${tour?`<small>累计 ${v.totals[i].score} 分 · ${v.totals[i].silver} 银</small>`:''}</span></div>`).join('')}
     ${v.campaign?`<div class="aux"><button id="next" class="primary" ${v.voted?'disabled':''}>${v.voted?'等同伴 '+v.again.length+'/'+v.size:v.campaign.slot?'进入黑市':'下一战 · '+foes[v.campaign.route[1].foe].name}</button></div>`:`<small>${tour?'三战累计计分，同分比银两。每场恢复手牌和变招。':'单场试打 · 银两与收牌只作记录，重赛重置手牌。'}</small>
     <div class="aux"><a href="/arena">换派 / 返回</a>${v.upgrades.length?'':`<button class="primary" id="again" ${v.again.includes(v.me)?'disabled':''}>${v.again.includes(v.me)?'等同伴 '+v.again.length+'/'+v.size:final?'重开历练':'再战一场'}</button>`}</div>`}</section>
     <h3>交锋回顾</h3>${recap()}`

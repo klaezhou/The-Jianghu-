@@ -1,4 +1,4 @@
-import {marks} from './arena.mjs'
+import {marks,cards} from './arena.mjs'
 import {frees,fills} from './arena-styles.mjs'
 import {styles} from './arena-content.mjs'
 
@@ -39,4 +39,17 @@ export function previewAnswer(v,m){
   const risk=missing.length?'还缺'+missing.map(k=>marks[k]).join('、'):'独力补齐可得 1 声望'
   const sealed=v.moves.filter(x=>x.sealed&&!freed(x)&&fills(m,x.slot))
   return cost+' · '+risk+(sealed.length?' · '+sealed.map(x=>x.name).join('、')+'仍被封':'')
+}
+
+// A multi-target card must explain the effect it has in this position.
+// In particular, 重剑 changes both the available slots and the cost.
+export function actionText(key,moves){
+  if(moves.length===1)return moves[0].tip
+  if(moves.length&&moves.every(m=>m.id.startsWith('heavy:')))
+    return '重剑 · 可补'+moves.map(m=>marks[m.fill]).join('或')+'，保留变招。'
+  if(moves.length&&moves.every(m=>m.parent&&m.fill))
+    return '接招 · 可补'+moves.map(m=>marks[m.fill]).join('或')+'。选目标后可预览代价。'
+  if(moves.length&&moves.every(m=>m.free!=null&&m.fill)&&key==='switch')
+    return '解封自己的诱敌帖，再补一处。单出得 2 银，接伏刃放弃银奖。'
+  return cards[key][1]
 }
