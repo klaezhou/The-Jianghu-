@@ -1,4 +1,5 @@
-import {startSolo,advanceSolo} from './solo.mjs'
+import {advanceTable} from './tempo.mjs'
+import {startSolo} from './solo.mjs'
 import http from 'node:http'
 import {networkInterfaces} from 'node:os'
 import {fileURLToPath} from 'node:url'
@@ -14,6 +15,7 @@ const files=new Map([
   ['/guide.mjs',['guide.mjs','text/javascript']],
   ['/build-ui.mjs',['build-ui.mjs','text/javascript']],
   ['/builds.mjs',['builds.mjs','text/javascript']],
+  ['/decision.mjs',['decision.mjs','text/javascript']],
   ['/app.mjs',['app.mjs','text/javascript']],
   ['/content.mjs',['content.mjs','text/javascript']],
   ['/style.css',['style.css','text/css']]
@@ -73,7 +75,7 @@ async function handle(req,res) {
   p.lastSeen=Date.now()
   if(path==='/act') {
     act(g,p,body)
-    if(g.solo)advanceSolo(g)
+    advanceTable(g)
   }
   send(res,{...view(g,p),inviteOrigin:inviteOrigin(req)})
 }
@@ -81,6 +83,6 @@ export const server=http.createServer((req,res)=>{
   handle(req,res).catch(e=>send(res,{error:e instanceof SyntaxError?'请求格式错误':e.message},400))
 })
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
-  const port=Number(process.env.PORT||3545)
+  const port=Number(process.env.PORT||3546)
   server.listen(port,'0.0.0.0',()=>console.log('六派争盟 http://localhost:'+port))
 }

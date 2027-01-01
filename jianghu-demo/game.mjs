@@ -1,3 +1,4 @@
+import {spare} from './decision.mjs'
 import {collect,needsNext} from './builds.mjs'
 import {randomInt,randomUUID} from 'node:crypto'
 import {ages, tactics, heroes, sites, stats, sects, schools, paths, studyRounds, exitGift, common, resolveStyle, mission, enemyBonus, patterns, enemies, treasures, books, romances, encounters, variants, commonKeys, isArt} from './content.mjs'
@@ -64,6 +65,7 @@ function stage(g,phase) {
   }
 }
 function startRound(g) {
+  g.lastSite=null
   g.market=[]
   g.fight=null
   g.report=null
@@ -188,6 +190,10 @@ function fight(g) {
     attr:e.need[0].attr,target:e.need[0].value*group.length}
   const summary=f.name+' · 第 '+f.wave+' 波 '+e.name+' · '+(win?'击败':'败退')+' · '+stats.map((s,i)=>s+(totals[i]/group.length).toFixed(1)).join(' ')
   note(g,summary)
+  if(g.solo)for(const line of played){
+    const cards=line.cards.map(c=>c.name).join('＋')||'平招'
+    g.recap.push(line.name+' · '+cards+' · 出力 '+line.power+(line.action?' · '+line.action:''))
+  }
   if(!win) {
     group.forEach((p,i)=>{
       if(p.relic==='金丝软甲'||played[i].cards.some(c=>c.key==='solo'||(c.key==='seal'&&p.sect===0))){
@@ -307,6 +313,13 @@ function fight(g) {
         case 'art': next(p,card('art',p.sect));break
         case 'intel': p.intel=true;break
         case 'pair': next(p,card('common',2));break
+      }
+    }
+    if(f.wave===f.count&&keys.length===1){
+      const saved=spare(p.bag,p.cache)
+      if(saved){
+        saved.protected=true
+        reward('留一手 · 带回'+saved.name)
       }
     }
     p.previous=keys
@@ -610,7 +623,7 @@ export function act(g,p,d) {
 }
 export function view(g,p) {
   const {code,phase,step,revision,round,slot,log,order,market,fight,report,points}=g
-  return {solo:!!g.solo,recap:g.solo&&phase==='result'?g.recap:[],code,phase,step,revision,round,slot,log,order,market,fight,report,points,
+  return {lastSite:g.solo&&['pack','market'].includes(phase)?g.lastSite:null,solo:!!g.solo,recap:g.solo&&phase==='result'?g.recap:[],code,phase,step,revision,round,slot,log,order,market,fight,report,points,
     me:g.players.indexOf(p),stock:p.stock,bag:p.bag,items:p.items,bank:p.bank,debt:p.debt,
     peek:phase==='fight'&&p.active&&canScout(p)?g.peek:null,intel:p.intel,withdraw:p.withdraw,bait:p.bait,contract:p.contract,event:p.event,choice:p.choice,cache:p.cache,mode:p.mode,bet:p.bet,notice:p.notice,base:fight?strength(g):null,
     players:g.players.map(q=>({name:q.name,mastered:q.mastered,usedForms:q.usedForms,previous:q.previous,relic:phase==="pack"&&p!==q?null:q.relic,sect:q.sect,training:q.training,recovered:q.recovered,merit:q.merit,completed:q.completed,guard:q.guard,blades:q.blades,charged:q.charged,done:q.done,active:q.active,required:required(g,q),

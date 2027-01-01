@@ -16,7 +16,9 @@ try {
   for(let k=0;k<220&&v.phase!=='end';k++){
     assert.ok(v.players[0].required&&!v.players[0].done)
     assert.ok(v.players.slice(1).every(p=>!('bag' in p||'choice' in p||'token' in p)))
-    if(v.phase==='result'){sites++;assert.ok(v.recap.length)}
+    assert.notEqual(v.phase,'result')
+    if(v.lastSite){sites++;assert.ok(['pack','market'].includes(v.phase)&&v.lastSite.lines.length&&v.lastSite.summary)}
+    if(v.phase==='fight')assert.ok(v.bag.length||v.players[0].guard||v.players[0].blades)
     const ids=v.phase==='pack'?v.stock.slice(0,2).map(c=>c.id):v.phase==='fight'?v.bag.slice(0,1).map(c=>c.id):[]
     v=await post('act',{...seat,option:0,step:v.step,sect,focus:0,op:'跳过',amount:0,training:v.round===4?1:0,ids,leave:true})
     assert.ok(!v.error,v.error)

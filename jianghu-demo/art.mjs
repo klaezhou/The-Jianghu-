@@ -1,10 +1,10 @@
 import {relicText} from './builds.mjs'
 // Shared ink silhouettes keep the hand, codex and encounter cards legible at phone width.
 const marks=[
- 'M48 82L54 63 46 55 49 51 56 55 89 10 84 39 63 62 68 69 64 73 58 68Z M55 73L41 94 45 78Z',
- 'M26 60Q60 5 98 58L68 65 59 88 54 66Z M54 61L36 48 59 57 58 36 64 56 82 39 69 60Z',
+ 'M18 88Q35 84 34 72L48 58L32 49L40 48L52 53L88 14L100 8L95 21L58 59L63 71L62 78L52 63L39 76Q40 87 18 88ZM57 55L92 18L61 55Z M33 77Q20 72 14 82L31 78Z',
+ 'M12 44Q51 -6 108 38L96 55L86 52L79 64L70 61L61 84L56 84L43 60L32 61L27 50L21 54Z M59 74L27 36L57 66L46 25L60 67L66 20L63 66L92 32Z',
  'M20 68Q38 65 46 54L34 53Q48 47 54 37L45 35 61 17 76 35 67 37Q74 48 88 53L76 54Q83 66 102 68L75 69 75 86 47 86 47 70Z',
- 'M20 73Q35 50 50 53L42 29Q60 34 61 53 67 35 85 26L76 55Q94 45 106 55 84 61 75 75 52 93 20 73Z',
+ 'M61 80Q20 79 10 48Q24 51 37 57Q29 47 28 27L47 39Q51 24 61 12Q71 24 75 39L94 27Q92 49 84 57L113 48Q102 77 61 80Z M59 74Q42 66 35 40L56 66L61 24L65 66L89 40Q76 68 59 74Z',
  'M22 78L42 32 55 54 75 15 102 78Z M54 68L75 25 70 50 82 47 76 57Z',
  'M28 28L77 28 89 39 81 75 35 75 28 66Z M38 35L38 69 43 69 43 35Z M52 39H74V44H52Z M52 50H71V54H52Z',
  'M60 12L88 30 97 55 79 80 60 89 34 76 23 46 39 24Z M60 26L43 47 60 74 77 47Z',
@@ -16,7 +16,24 @@ export function art(i){
 }
 export function face(c){
   const kind=c.type
-  const icon=({'武功':0,'人脉':7,'宝藏':6,'公共秘籍':5,'姻缘':3})[kind]??({scheme:1,seal:8,open:4,late:0,pair:1,finish:2,solo:7,crowd:0,salvage:3,stay:4,purse:6})[c.key]??5
+  const motif=/(掌|拳|明王|护法)/.test(c.name)?2:/莲|梅|燕|穗|结/.test(c.name)?3:/剑|斩|刀|杖|针/.test(c.name)?0:null
+  const icon=motif??({'武功':0,'人脉':7,'宝藏':6,'公共秘籍':5,'姻缘':3})[kind]??({scheme:1,seal:8,scout:1,escape:0,duel:2,open:4,late:0,pair:1,finish:2,solo:7,crowd:0,salvage:3,stay:4,purse:6})[c.key]??5
   const num=c.text?.match(/^＋(\d+)/)?.[1]
-  return `<span class="face" data-kind="${kind}"><span class="cap">${c.temporary?'临时':c.protected?'已保护':c.source||'江湖'} · ${kind}<strong>${num?'+'+num:c.points+'分'}</strong></span>${art(icon)}<b>${c.name}</b><span class="rule">${c.text?.replace(/^＋\d+，?/,'')||relicText(c.name)||'收入藏品 · 终局计分'}</span>${c.price?'<em>'+c.price+' 银</em>':''}</span>`
+  return `<span class="face" data-kind="${kind}" data-source="${c.source||'江湖'}"><span class="cap">${c.temporary?'临时':c.cached?'已藏':c.protected?'已保护':c.source||'江湖'} · ${kind}<strong>${num?'+'+num:c.points+'分'}</strong></span>${art(icon)}<b>${c.name}</b><span class="rule">${c.text?.replace(/^＋\d+，?/,'')||relicText(c.name)||'收入藏品 · 终局计分'}</span>${c.price?'<em>'+c.price+' 银</em>':''}</span>`
+}
+
+// A swordsman before the setting sun. The second figure only appears for the twin encounter.
+export function rival(pattern) {
+  const swordsman=`<path fill="#10292b" d="M80 41L90 28L103 24L127 39L110 38L108 47L115 51Q122 51 140 66L130 65L145 79L123 71L139 99H67L84 76L60 85L68 73L49 71L70 63L80 50L92 47L90 39Z"/>
+    <path fill="#ad4730" d="M90 45Q105 51 117 42Q99 58 86 49C67 39 61 60 27 48Q47 48 55 42L42 43Q65 32 90 45"/>
+    <path fill="#f4dc9b" d="M87 32L101 24L127 39L100 28ZM70 70L8 21L66 71L62 78L69 74L79 81L82 79L73 71L79 64Z"/>
+    <path fill="#617268" d="M113 58L129 82L110 70L124 93L107 78L103 60L87 73L96 55Z"/>`
+  return `<svg class="rival" viewBox="0 0 164 104" aria-hidden="true">
+    <circle cx="84" cy="48" r="44" fill="${pattern==='背水'?'#bcd6cf':'#e9bc76'}"/>
+    <path fill="#486760" d="M0 85L27 53L33 58L52 31L64 44L77 40L101 67L135 29L164 69V104H0Z"/>
+    <path fill="#839282" d="M10 82L50 36L44 56L54 48L34 77L36 68ZM102 84L134 32L121 66L132 58Z"/>
+    ${pattern==='双煞'?'<g transform="translate(133 19) scale(-.75 .75)">'+swordsman+'</g>':''}
+    ${swordsman}<path fill="#10292b" d="M0 104L33 92L45 94L88 85L164 99V104Z"/>
+    <path stroke="#edcf8d" stroke-width="1.4" d="M8 87H67M32 90H53M99 95H156M116 98H146"/>
+  </svg>`
 }

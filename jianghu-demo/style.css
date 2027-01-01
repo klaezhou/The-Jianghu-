@@ -158,3 +158,121 @@ button{border-radius:5px;box-shadow:0 2px 4px #24231915}button.alt{background:#f
 .insight{margin:12px 0;font-size:14px;line-height:1.65}
 .insight b{color:#844323}
 .insight div+div{border-top:1px solid #e6d9b9;margin-top:5px;padding-top:5px}
+
+/* 迎敌牌桌 */
+.combat{grid-template-columns:minmax(0,1fr) 260px;gap:16px}
+.combat>div,.combat aside{min-width:0}
+.combat>div>.panel{
+  color:#faedd0;padding:16px 19px;border-color:#bc9759;
+  background:radial-gradient(ellipse at 50% 45%,#245751,#103637 80%);
+  box-shadow:inset 0 0 0 4px #103637,inset 0 0 0 5px #9c875c7a,0 14px 32px #02171755
+}
+.combat aside .panel{padding:14px;font-size:14px}
+.combat aside h3{margin:0 0 6px}
+.combat aside .member{padding:6px 0}
+.combat aside .member .task:empty{display:none}
+.combat>div>.panel>.muted,.combat>div>.panel>small,.combat .known small{color:#e2d3ac}
+.combat .info,.combat .teaching,.combat .insight,.combat .chips,.combat .command{color:var(--ink)}
+.combat .info,.combat .teaching,.combat .insight{margin:6px 0}
+.combat .warn,.final-tip{font-size:13px;color:#f9d996;margin:5px 0}
+.site-head,.hand-head,.foe-name,.play,.stance,.pot{display:flex;align-items:center;gap:10px}
+.site-head,.hand-head,.foe-name,.stance,.pot{flex-wrap:wrap}
+.site-head{font-size:13px;color:#e6d3a9;margin-bottom:9px}
+.site-head h1{font-size:21px;letter-spacing:.1em;color:#fff0cd;margin:0}
+.site-head details{margin-left:auto}
+.site-head details[open]{flex-basis:100%}
+.site-head .chips{margin:8px 0}
+.last-site,.suggest,.reason,.wave-log{font-size:13px;margin:5px 0}
+.last-site summary,.suggest summary,.wave-log summary,.reason summary{padding:4px 0}
+.combat .last-site,.combat .suggest,.combat .reason,.wave-log{color:#ecd3a1}
+.opponent{display:grid;grid-template-columns:21% 1fr auto;gap:12px;align-items:center;background:linear-gradient(110deg,#2d5551,#132f31 48%,#0b272b);border:1px solid #947a4a;border-radius:5px;overflow:hidden;padding:0 16px 0 0}
+.rival{width:100%;align-self:end;max-height:114px}
+.opponent>div{padding:8px 0}
+.foe-name b{font:700 22px/1.4 'Songti SC',serif;letter-spacing:.1em}
+.foe-name span{background:#914832;color:#fff1cd;font-size:13px;padding:2px 8px;border-radius:3px}
+.pattern{font-size:14px;margin:3px 0}
+.pattern strong,.bounty,.pot b,.target b{color:#ffd890}
+.bounty,.pot{font-size:13px}
+.pot{border-bottom:1px solid #cfb68057;padding:6px 0;gap:4px}
+.target{text-align:center;border-left:1px solid #b4956066;padding-left:16px!important;color:#f7e1b7}
+.target small{display:block;color:#ddc69f}
+.target b{font:700 34px/1.1 Georgia,serif}
+.hand-head{justify-content:space-between;margin:10px 0 0}
+.hand-head b{font:700 18px/1.55 'Songti SC',serif}
+.swipe{display:none;font-style:normal}
+.hand-head span,.no-cards{color:#e5d7b6;font-size:13px}
+.rack{display:grid;grid-template-columns:repeat(auto-fit,minmax(139px,168px));gap:12px;justify-content:center;margin:19px 0 10px}
+.sleeve{position:relative;display:flex;min-width:0;transition:transform .18s ease}
+.sleeve .tile{flex:1}
+.sleeve .face{padding:8px 10px 12px;background:linear-gradient(145deg,#fff5dc,#e8d7ac 55%,#fff6df 73%);box-shadow:inset 0 0 0 3px #fff2d6,inset 0 0 0 4px #aa8855,0 5px 9px #0004}
+.face[data-source="战术"]{--hue:#524478}
+.sleeve .inkart{height:69px}
+.sleeve .rule{line-height:1.42;padding-top:4px}
+.sleeve .face b{font-size:19px}
+.sleeve .cap strong{font:700 17px/1.3 Georgia,serif;border:1px solid #ffefd2;box-shadow:0 0 0 1px var(--hue);border-radius:4px 12px}
+.sleeve .tile:hover .face,.sleeve .tile:has(:checked) .face{transform:none}
+.sleeve:has(:checked){transform:translateY(-10px)}
+.sleeve .tile:has(:checked) .face{box-shadow:inset 0 0 0 3px #fff1bb,inset 0 0 0 5px #bb8331,0 0 0 3px #ffd678,0 4px 22px #ffcb575c;background:linear-gradient(150deg,#fffae6,#f6da8f 60%,#fff5d8)}
+.sleeve .tile:has(:checked):after{top:43px;left:8px;background:#993e28}
+.sleeve [data-inspect]{position:absolute;top:41px;right:5px;width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:50%;color:#493d2a;background:#fff8e0e8;border:1px solid #ac9463}
+.sleeve .tile:focus-within{outline:0}
+.sleeve .tile:has(:focus-visible){outline:3px solid #e89943;outline-offset:4px}
+@media(hover:hover){.sleeve:not(:has(:checked)):hover{transform:translateY(-5px)}}
+#inspect{width:min(330px,94vw);padding:18px}
+#inspect .face{padding:16px}
+#inspect .inkart{height:145px}
+#inspect .face b{font-size:28px}
+#inspect .cap,#inspect .rule{font-size:17px}
+#inspect .actions{position:static;background:none;margin-top:12px;padding:0}
+#inspect::backdrop{background:#031b1dd9}
+.stance{margin:8px 0}
+.stance label{font-size:14px;margin:0}
+.stance select{flex:1 1 150px;max-width:360px;padding:7px 10px;background:#fff2d1}
+.command{position:sticky;bottom:4px;z-index:2;margin-top:10px;padding:10px 14px;background:linear-gradient(105deg,#fff7e1,#eee0bd);border-radius:6px;border:1px solid #bc9a5c;box-shadow:0 4px 12px #081a1c44}
+.play{justify-content:space-between}
+.play>div{min-width:0}
+.play #count{padding:0;margin:0;background:none}
+#slots{display:flex;gap:5px;flex-wrap:wrap}
+#slots button{padding:4px 9px;font-size:13px;margin-bottom:4px}
+.commit{flex:none;min-width:126px;color:#fff4d1;background:linear-gradient(#b85031,#8b301e);border:1px solid #81341e;box-shadow:inset 0 0 0 2px #efb777,0 3px 5px #51281030;font:700 18px/1.4 "Songti SC",serif;letter-spacing:.08em}
+@media(max-width:960px){
+  .combat{grid-template-columns:minmax(0,1fr)}
+  .combat aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;align-items:start}
+}
+@media(max-width:620px){
+  main:has(.combat){padding:8px 6px 20px}
+  .combat>div>.panel{padding:12px}
+  .site-head{gap:5px;font-size:12px}
+  .site-head h1{font-size:17px}
+  .opponent{grid-template-columns:22% 1fr;gap:0 7px;padding-right:6px;position:relative}
+  .opponent .target{position:absolute;bottom:2px;left:0;width:22%;padding:0!important;border:none;font-size:11px}
+  .target b{font-size:19px}.target small{font-size:10px}
+  .rival{align-self:start;margin-top:3px;max-height:39px}
+  .foe-name{gap:5px}.foe-name b{font-size:17px}.foe-name span{font-size:11px;padding:2px 4px}
+  .pattern,.bounty,.pot,.hand-head span,.combat .warn,.final-tip{font-size:12px}
+  .swipe{display:inline}
+  .hand-head{gap:4px}.hand-head b{font-size:16px}
+  .rack{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px}
+  .combat .rack{display:flex;overflow-x:auto;justify-content:safe center;scroll-snap-type:x proximity;margin:0 -6px;padding:16px 7px 9px;scrollbar-width:thin;scrollbar-color:#b89960 transparent}
+  .combat .sleeve{flex:0 0 clamp(116px,38vw,150px);scroll-snap-align:center}
+  .combat .rack:has(.sleeve:nth-child(3):last-child) .sleeve{flex-basis:calc((100% - 16px)/3)}
+  .sleeve .face{padding:8px 7px 10px}
+  .sleeve .inkart{height:53px}
+  .sleeve .face b{font-size:16px;letter-spacing:0}
+  .sleeve .rule{font-size:12px}
+  .sleeve .cap{font-size:10px;line-height:1.2}
+  .sleeve .cap strong{font-size:14px;min-width:25px}
+  .sleeve [data-inspect]{width:30px;height:30px;top:34px}
+  .sleeve .tile:has(:checked):after{top:36px;left:5px;padding:1px 5px;font-size:12px}
+  .command{padding:8px;bottom:env(safe-area-inset-bottom,0)}
+  .play{gap:6px}.commit{min-width:86px;font-size:16px;padding:10px 7px}
+  #slots button{padding:4px 6px;font-size:12px}
+  .play #count{font-size:12px}
+  #room{min-width:0}
+  .bar button.quiet{flex:none}
+}
+@media(prefers-reduced-motion:reduce){.sleeve,.face{transition:none}}
+#decision .readout{border-left:3px solid #33705a;padding:1px 8px;margin-bottom:6px;color:#284939;font-size:14px}
+#decision .short{border-color:#9c351d;color:#87331f}
+#decision .readout small{color:#614c39;display:block;line-height:1.45}
+#decision .readout small:empty{display:none}

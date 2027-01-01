@@ -102,8 +102,9 @@ async function run(count) {
     for(const [i,seat] of seats.entries()) {
       const v=await read(i)
       assert.equal(v.me,i)
+      if(v.step!==s.step)break // Automatic moves may finish the wave before the last seat.
       assert.ok(v.players.every(p=>!('token' in p || 'choice' in p || 'stock' in p)))
-      if(!v.players[i].required)continue
+      if(!v.players[i].required||v.players[i].done)continue
       const d={option:0}
       if(s.phase==='choose') d.sect=i
       if(s.phase==='supply') Object.assign(d,{focus:i%3,training:s.round===4?1:0,op:'借款',amount:v.debt<10?1:0})

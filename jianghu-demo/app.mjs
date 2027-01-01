@@ -1,7 +1,8 @@
+import {decision} from './decision.mjs'
 import {advice,buildBook,equipment,mastery,traits} from './build-ui.mjs'
 import {links,moveName,relicText} from './builds.mjs'
 import {lesson,preview as explainMove} from './guide.mjs'
-import {art,face} from './art.mjs'
+import {art,face,rival} from './art.mjs'
 import {mountPractice} from './practice.mjs'
 import {ages,stats,sects,schools,tactics,variants,encounters,commonKeys,sites,common,paths,pathText,studyRounds,resolveStyle,disciplines,goals,patternText} from './content.mjs'
 const $=id=>document.getElementById(id)
@@ -111,10 +112,12 @@ function studyPanel() {
       return `<label class="choice route"><input type="radio" name="study" value="${i}" ${n===2?'disabled':''}><b>${name} · ${['入门','升二重','已圆满'][n]}</b><small>${pathText(me().sect,i,Math.min(2,n+1))}</small></label>`
     }).join('')}</div>`
 }
+function resource(p){
+  return [`护体 ${p.guard}/6`,p.charged?'已蓄气 · 1/1':'未蓄气 · 0/1',`剑意 ${p.blades}/2`,'藏牌 · 每场一张','结伴 · 每波暗选','押退 · 最多 2 银'][p.sect]
+}
 function teaching(){
   const p=me()
-  const badge=[`护体 ${p.guard}/6`,p.charged?'已蓄气 · 1/1':'未蓄气 · 0/1',`剑意 ${p.blades}/2`,'藏牌 · 每场一张','结伴 · 每波暗选','押退 · 最多 2 银'][p.sect]
-  return `<section class="teaching"><div class="line"><b>${sects[p.sect]} · ${badge}</b><span>${p.completed?'✓ 本轮已得 2 声望':'每轮一次 · 2 声望'}</span></div><p>${lesson(p)}</p></section>`
+  return `<section class="teaching"><div class="line"><b>${sects[p.sect]} · ${resource(p)}</b><span>${p.completed?'✓ 本轮已得 2 声望':'每轮一次 · 2 声望'}</span></div><p>${lesson(p)}</p></section>`
 }
 function tacticFace([name,text,key]){
   return face({name,text,key,type:'锦囊',source:'战术'})
@@ -130,9 +133,32 @@ function supply() {
     ${studyPanel()}
     <div class="actions">${sendButton('确认补给')}</div>`
 }
+function cardRack(list,picked) {
+  return '<div class="rack">'+list.map(c=>`
+    <div class="sleeve">
+      <label class="tile"><input type="checkbox" name="card" value="${c.id}" ${picked.includes(c.id)?'checked':''}>${face(c)}</label>
+      <button data-inspect="${c.id}" aria-label="放大查看${c.name}" title="放大查看"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5M5 8h6M8 5v6"/></svg></button>
+    </div>`).join('')+'</div>'
+}
+function lastSite() {
+  const r=state.lastSite
+  if(!r||!['pack','market'].includes(state.phase))return ''
+  return `<details class="last-site"><summary>${esc(r.title)} · ${esc(r.summary)}</summary>${r.lines.map(esc).join('<br>')}</details>`
+}
 function cards(list,limit) {
-  return (state.phase==='market'?'':'<div id="advice" aria-live="polite"></div>')+'<div class="deck">'+list.map(c=>`<label class="tile"><input type="checkbox" name="card" value="${c.id}" ${selected.includes(c.id)?'checked':''}>${face(c)}</label>`).join('')+'</div>'+
-    '<p class="muted" id="count">已选 '+selected.length+' / '+limit+'</p>'
+  const rack=cardRack(state.phase==='fight'&&state.cache?list.map(c=>c.id===state.cache?{...c,cached:true}:c):list,selected)
+  if(state.phase==='market')return rack+'<p id="count"></p>'
+  const fight=state.phase==='fight'
+  return `<div class="hand-head"><b>${fight?'我的手牌':'秘密带牌'} · ${list.length}</b><span>${list.length>3?'<i class="swipe">左右滑动 · </i>':''}点牌选取，再点撤回 · 最多 ${limit} 张</span></div>
+    ${list.length?rack:'<p class="no-cards">'+(fight?'手中无牌，可出平招。':'库存已空，可直接入场。')+'</p>'}
+    <details class="suggest"><summary>联招与装备</summary><div id="advice"></div></details>`
+}
+function controls(fight) {
+  return `<div class="command">
+    ${fight?'<div id="decision" aria-live="polite"></div>':''}
+    <div class="play"><div><div id="slots"></div><div id="count" aria-live="polite"></div></div>
+      ${sendButton(fight?'确认出牌':'锁定入场牌','commit')}</div>
+    </div>`
 }
 function report() {
   const r=state.report
@@ -145,7 +171,7 @@ const packLimit=()=>me().sect===3?4:3
 function specialty() {
   const {sect,guard,charged,blades}=me()
   const hint=state.phase==='fight'?'':'<small>'+disciplines[sect]+'</small>'
-  if(state.phase==='pack'&&sect===3)return hint+'<label for="cache">藏牌 · 先勾选要带的牌</label><select id="cache"></select>'
+  if(state.phase==='pack'&&sect===3)return hint+'<label for="cache">藏牌 · 先选要带的牌</label><select id="cache"></select>'
   if(state.phase==='retreat'&&sect===5&&state.players.filter(p=>p.active).length>1)
     return hint+'<label for="bet">仅撤出时下注，继续不扣钱</label><select id="bet">'+options(['不押','押 1 银 · 赢 2 / 亏 1','押 2 银 · 赢 4 / 亏 2'].slice(0,me().silver+1))+'</select>'
   if(state.phase!=='fight')return ''
@@ -170,24 +196,31 @@ function battle() {
   const need=enemy.need[0]
   const gap=need.value*n-state.base[need.attr]
   const preview=e=>`${esc(e.name)} · ${stats[e.need[0].attr]}均值 ≥ ${e.need[0].value} · ${e.silver} 银和${itemList([e.item])}<br><small>${e.pattern} · ${patternText[e.pattern]}</small>`
-  let body='<div class="chips">'+route+'</div>'+title(`第 ${state.slot+1} / 3 地 · 第 ${f.wave} / ${f.count} 波`,f.name)+`<p class="muted">${f.story}</p>`
-  if(state.phase==='pack'||state.phase==='fight'&&ready)body+=teaching()
-  else if(me().completed)body+='<p class="oath">✓ 本轮师门已完成 · 2 声望已计入</p>'
-  body+='<div class="known">'+paths[me().sect].map(([name],i)=>me().training[i]?'<small>'+name+' · '+pathText(me().sect,i,me().training[i])+'</small>':'').join('')+(me().recovered?'<small>本场已领取二重奖励</small>':'')+'</div>'
-  if(['pack','fight'].includes(state.phase)) {
-    body+=`<div class="info enemy">${art(7)}<b>${preview(enemy)}</b><p>${n} 人合计还差 ${gap} 点${stats[need.attr]}，每人空手也出 1 点平招。门派招式与破敌加成另计。</p></div>`
+  const packing=state.phase==='pack', fighting=state.phase==='fight'
+  const notes=teaching()+'<div class="known">'+paths[me().sect].map(([name],i)=>me().training[i]?'<small>'+name+' · '+pathText(me().sect,i,me().training[i])+'</small>':'').join('')+(me().recovered?'<small>本场已领取二重奖励</small>':'')+'</div>'
+  let body=`<div class="site-head"><h1>${f.name}</h1><span>${ages[state.round]} 岁　${state.slot+1} / 3 地　${f.wave} / ${f.count} 波</span>
+    <details><summary>${sects[me().sect]} · ${resource(me())}</summary><div class="chips">${route}</div>${f.story}${notes}</details></div>`
+  if(packing||fighting) {
+    body+=`<div class="opponent">${rival(enemy.pattern)}
+      <div><div class="foe-name"><b>${esc(enemy.name)}</b><span>${stats[need.attr]}均值 ≥ ${need.value}</span></div>
+      <div class="pattern"><strong>${enemy.pattern}</strong> · ${patternText[enemy.pattern]}</div>
+      <div class="bounty">胜得　${enemy.silver} 银 · ${itemList([enemy.item])}</div></div>
+      <div class="target"><small>${n} 人基础差额</small><b>${Math.max(0,gap)}</b> ${stats[need.attr]}</div></div>`
   }
   if(state.peek)body+='<div class="forecast"><b>侦察 · 仅你可见的下一波</b><br>'+preview(state.peek)+'</div>'
-  if(state.phase!=='result')body+='<p>暂存区　<b>'+f.silver+' 银</b>　'+itemList(f.items)+'</p>'
+  if(state.phase!=='result')body+='<div class="pot">暂存　<b>'+f.silver+' 银</b>　'+(f.items.length?itemList(f.items):'暂无战利品')+'</div>'
   if(state.phase==='pack') {
-    body+='<h3>秘密带牌</h3><p class="warn">最多 '+packLimit()+' 张，不带的牌留在库存。带入后即使用不完也会作废，除非成功藏牌或回收。</p>'
-    if(ready)body+=equipment(state.items)+cards(state.stock,packLimit())+specialty()+'<div class="actions">'+sendButton('锁定入场牌')+'</div>'
+    body+='<p class="warn">未带的牌留在库存。入场余牌离场作废，藏牌、保护和回收除外。</p>'
+    if(ready)body+=equipment(state.items)+cards(state.stock,packLimit())+specialty()+controls(false)
   } else {
     if(state.phase==='fight'&&f.reveal)body+='<p class="forecast">'+esc(f.reveal)+'</p>'
     if(state.contract&&me().active&&state.phase!=='result')body+='<div class="oath">押镖中 · 通关得人脉，撤退作废</div>'
-    body+=report()
-    if(state.phase==='fight'&&ready) {
-      body+='<h3>本波出牌</h3><p>最多两张，招式自动补当前所需属性。</p>'+specialty()+cards(state.bag,2)+'<div class="explain" id="explain" aria-live="polite"></div><div class="actions">'+sendButton('确认出牌')+'</div>'
+    if(state.report)body+=state.phase==='result'?report():`<details class="wave-log"><summary>第 ${state.report.wave} 波 · ${state.report.win?'得胜':'失利'}　查看战报</summary>${report()}</details>`
+    if(fighting&&ready) {
+      const mode=specialty()
+      body+=cards(state.bag,2)+(mode?'<div class="stance">'+mode+'</div>':'')
+      if(f.wave===f.count)body+='<div class="final-tip">末波恰出 1 张并获胜，可带回首张未保护的普通余牌。出 2 张求稳，平招不回收。</div>'
+      body+=controls(true)+'<details class="reason"><summary>看招式详解</summary><div class="explain" id="explain"></div></details>'
     } else if(state.phase==='retreat') {
       if(ready)body+='<div class="forecast">当前池中有 '+f.silver+' 银、'+f.items.length+' 件物品。'+(n===1?'只有你在场，现在走可全拿，但不算独退。':state.players.length===2?'两人都撤时，每人分 '+Math.floor(f.silver/2)+' 银，物品散失。':'若恰好两人撤且有人继续，每人先分 '+Math.floor(f.silver/2)+' 银。')+'</div>'
       if(state.report.played.some(q=>q.cards.some(c=>c.key==='seal'&&c.source==='日月神教')))body+='<div class="oath">假退帖已亮 · 日月可花 1 银假退，拦下独退者的宝物和一半银元（向上取整）。</div>'
@@ -259,9 +292,10 @@ function render() {
   else $('room').textContent='房间 '+state.code
   const status=state.phase==='lobby'||state.phase==='choose'?'':`<div class="chips">${ages.map((age,i)=>'<span class="'+(state.round===i?'now':state.round>i?'past':'')+'">'+age+' 岁</span>').join('')}</div>`
   if(lastKey!==key) {
+    if($('inspect').open)$('inspect').close()
     if(!lastKey || lastKey.split(':')[0]!==String(state.step))selected=[]
     const prior=document.querySelector('input[name=sect]:checked')?.value
-    $('game').innerHTML='<div class="layout"><div><section class="panel">'+status+phaseContent()+'</section></div><aside></aside></div>'
+    $('game').innerHTML='<div class="layout'+(state.fight?' combat':'')+'"><div><section class="panel">'+(state.fight?'':status)+lastSite()+phaseContent()+'</section></div><aside></aside></div>'
     const saved=document.querySelector('input[name=sect][value="'+prior+'"]:enabled')
     if(saved)saved.checked=true
     lastKey=key
@@ -294,6 +328,8 @@ function updateCount() {
     const cards=state.bag.filter(c=>selected.includes(c.id))
     const left=state.players.filter(p=>!p.active).length
     const mode=technique()
+    $('decision').innerHTML=decision(state,selected,mode)
+    document.querySelector('.commit').textContent=selected.length?'确认出牌':'出平招'
     const n=state.players.length-left
     const last=state.fight.wave===state.fight.count
     const extra=[]
@@ -316,11 +352,19 @@ function updateCount() {
       '想存护体，带伏魔掌或不动明王。',
       have('art')?'先保留两仪剑，首波平招也能蓄气。':'想完成师门，记得带上两仪剑。',
       '想合剑，至少带一张武功和一张锦囊。',
-      '先勾牌，再从下方指定想藏的那张。',
+      '先选牌，再从下方指定想藏的那张。',
       '想和搭档共同出手，记得带一张能打的牌。',
       '假退帖用来拦截，夺宝令奖励真撤。'
     ][me().sect]
     text+=' · '+(have('scout')?'锁定后可私看第二波。':tip)
+  }
+  if($('slots')){
+    const hand=state.phase==='fight'?state.bag:state.stock
+    $('slots').innerHTML=hand.filter(c=>selected.includes(c.id)).map(c=>`<button data-undo="${c.id}" aria-label="撤回${c.name}">${c.name} ×</button>`).join('')
+    const first=$('advice').querySelector('b')
+    const details=$('advice').parentElement
+    details.hidden=!$('advice').innerHTML
+    details.querySelector('summary').textContent=first?'联招与装备 · '+first.textContent:'联招与装备'
   }
   $('count').textContent=text
 }
@@ -337,7 +381,13 @@ $('game').onchange=e=>{
   if(['partner','hold','spend','relic'].includes(e.target.id))updateCount()
   if(e.target.name==='card') {
     const max=state.phase==='pack'?packLimit():2
-    if(e.target.checked&&selected.length>=max) {e.target.checked=false;msg('最多选择 '+max+' 张');return}
+    if(e.target.checked&&selected.length>=max) {
+      e.target.checked=false
+      const warning='最多选 '+max+' 张，请先撤回一张'
+      if($('slots'))$('count').textContent=warning
+      else msg(warning)
+      return
+    }
     selected=[...document.querySelectorAll('input[name=card]:checked')].map(x=>x.value)
     updateCount()
     msg('')
@@ -346,6 +396,19 @@ $('game').onchange=e=>{
 $('game').onclick=async e=>{
   const b=e.target.closest('button')
   if(!b||busy)return
+  if(b.dataset.inspect){
+    const input=b.closest('.sleeve').querySelector('input')
+    $('enlarged').innerHTML=b.closest('.sleeve').querySelector('.face').outerHTML
+    $('pick').textContent=input.checked?'撤回此牌':'选取此牌'
+    $('pick').onclick=()=>{$('inspect').close();input.click()}
+    $('inspect').showModal()
+    return
+  }
+  if(b.dataset.undo){
+    const input=[...document.querySelectorAll('input[name=card]')].find(c=>c.value===b.dataset.undo)
+    if(input?.checked)input.click()
+    return
+  }
   if(!b.hasAttribute('data-act'))return
   const data={...auth,step:state.step}
   if(state.phase==='event')data.option=Number(b.dataset.option)
