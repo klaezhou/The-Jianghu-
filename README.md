@@ -1,6 +1,8 @@
 # 武林 · 六派争盟
 
-**当前推荐 · 七轮十四战**　[打开融合版](http://127.0.0.1:3553/campaign) · [玩法与启动](jianghu-demo/README.md#七轮十四战) · [设计取舍](docs/proposals/2027-01-02-codex-seven-exchange.md)。单人默认快速入门，选派就能打。
+**短局试玩 · 夺镖**　[打开武功局](http://127.0.0.1:3554/escort) · [玩法与启动](jianghu-demo/README.md#夺镖--三趟短局)。每趟一张暗牌，三趟争银。可切换纯夺镖。
+
+**七轮十四战**　[打开融合版](http://127.0.0.1:3553/campaign) · [玩法与启动](jianghu-demo/README.md#七轮十四战) · [设计取舍](docs/proposals/2027-01-02-codex-seven-exchange.md)。单人默认快速入门，选派就能打。
 
 **三战历练**　打开 [试招场](http://127.0.0.1:3551/arena) 选派即战，也可同桌联机。下列七轮模式独立运行。
 

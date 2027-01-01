@@ -74,7 +74,7 @@ function home(){
   $('game').innerHTML=`${code?joinForm():''}
     <div class="intro tour">
       <section><div class="eyebrow">六派试招　／　暗出 · 接招 · 去留</div>
-      ${longGame?'<h1>七轮争盟</h1><p>一起破敌，猜谁先撤。<br>七轮后，得分最高者当盟主。</p>':'<h1>三战历练</h1><p>前两战各选一次修习。<br>第三战，试试你的成名绝技。</p>'}</section>
+      ${longGame?'<h1>七轮争盟</h1><p>一起破敌，猜谁先撤。<br>七轮后，得分最高者当盟主。</p><a href="/escort">试试短局 · 夺镖 ›</a>':'<h1>三战历练</h1><p>前两战各选一次修习。<br>第三战，试试你的成名绝技。</p>'}</section>
       <div class="route">${order.map((id,i)=>`<div>${foeArt(id)}<span><b>${foes[id].name}</b><small>${['架住首剑','封重复起手','多人争斩就逃'][i]}</small></span></div>`).join('')}</div>
     </div>
     <div class="heading start"><h2>选派出战</h2><div class="config"><input id="alias" aria-label="单人江湖名" placeholder="江湖名（可选）" maxlength="12">

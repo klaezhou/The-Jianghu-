@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>夺镖 · 武林</title>
+<link rel="stylesheet" href="/escort.css">
+<script type="module" src="/escort-ui.mjs"></script>
+</head>
+<body>
+<svg class="land" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0c1d26"/><stop offset=".33" stop-color="#416264"/><stop offset=".47" stop-color="#b19469"/><stop offset=".69" stop-color="#193b40"/><stop offset="1" stop-color="#071318"/></linearGradient>
+  <radialGradient id="haze"><stop stop-color="#ffe7a8" stop-opacity=".6"/><stop offset="1" stop-color="#deb676" stop-opacity="0"/></radialGradient>
+  <g id="hill">
+    <path fill="#203e42" d="M0 450V203l49-25 48 17 68-95 23 16 11-28 45 109 22-6 45 33 54-20 63 74 67-30 28 66 69-13 80 91 118 58Z"/>
+    <path fill="#466363" d="M29 310l106-160 30-50-27 113 14-8-56 81 20-4-61 56m164-190 40 57-11-9 42 109-56-73m95 60 35-88-9 63 18-10-29 52"/>
+    <path fill="#142e33" d="M0 228l64-45-23 55 33-6 21 67 58-72-24 102 35-22 10 24 40-61 32 49 61-21 53 57 77-49 42 70 30-3 121 77H0Z"/>
+  </g>
+  <g id="inn" fill="#09191d">
+    <path d="M0 535V274l128-15 64 68 88 53 37-4-43 20-33-3v137Z"/>
+    <path d="M0 248Q146 285 201 263L157 293 0 308ZM0 212l38-42 13 18q69 46 132 32l-34 25-88-3L0 267Z"/>
+    <path fill="#d98c4a" d="M34 314h10v32H34zm16 0h10v32H50zm16 0h10v32H66zm57 75h13v35h-13zm20 0h13v35h-13zm20 0h13v35h-13z"/>
+    <path stroke="#07161b" stroke-width="4" d="M269 389v60M166 282v49"/>
+    <g fill="#b64229" stroke="#f0a349" stroke-width="2"><rect x="256" y="411" width="26" height="37" rx="10"/><rect x="157" y="301" width="18" height="26" rx="6"/></g>
+    <path d="M0 486l271-25 80-28 37 30 77 3 93 58L0 600Z"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h1440v850H0z"/>
+ <circle cx="1060" cy="165" r="210" fill="url(#haze)"/><circle cx="1060" cy="165" r="63" fill="#ffdb94"/>
+ <use href="#hill" opacity=".86"/><use href="#hill" transform="translate(1440 45) scale(-1.04 .95)"/>
+ <path fill="#bdd0b9" opacity=".33" d="M0 285l413 12-136 8 222 9-499 3m1440-164-388 17 120 5-229 8 497-3m0 165-497 18 135 6-240 12 602-2"/>
+ <path fill="#0d262b" d="M356 154l23 5q11-14 29-11l-27 16zm53-22 16 5 16-5-17 10zM896 235l23 4 21-12-21 17Z"/>
+ <use href="#inn"/><use href="#inn" transform="translate(1440 84) scale(-.8 .89)"/>
+ <path fill="#071519" d="M0 475l304 21 200 64 504-4 227-64 205-29v400H0Z"/>
+</svg>
+<header><a href="/escort"><i>武</i>武林　<small>夺镖</small></a><nav><button id="back" hidden>离桌</button><button id="help">玩法</button></nav></header>
+<main id="table"></main>
+<div id="message" role="status" hidden></div>
+<dialog id="rules">
+<form method="dialog"><button>关闭</button></form>
+<h2>三趟镖，谁带走最多银两？</h2>
+<p>每趟暗出一张，所有人锁定后一起翻牌。三趟分别是 12、24、12 两，累计最高获胜，可并列。</p>
+<h3>整箱只分一次</h3>
+<p>① 有人抢，也有人出回马枪，出回马枪的人平分。</p>
+<p>② 无人截，只有一人抢，他独吞整箱。</p>
+<p>③ 其余情况由护镖的人平分。没人能分就丢镖。抢过一次，无论成败，下一趟不能再抢。</p>
+<section id="skillRules">
+<h3>武功局 · 每人最多接招一次</h3>
+<p>下一趟可以接上一招，也可以先出别的武功，换一张后招。后招会占用当趟的出牌机会。先按上面三条判定，再让触发后招的人加入平分，无人获赏时不能救回镖银。</p>
+<p>金钟罩 → 断岳剑　抢镖被截也能分。<br>飞燕剑 → 燕返　回马枪扑空时，跟护镖者分。<br>太极镜 → 两仪剑　护镖遇到独抢成功，跟抢镖者分。</p>
+</section>
+<p>单人局里的陪练会提前锁牌。席位上的「稳守、敢抢、善截」只代表偏好。</p>
+</dialog>
+</body></html>

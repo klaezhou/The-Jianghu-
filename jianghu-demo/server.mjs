@@ -1,3 +1,4 @@
+import {escortRequest} from './escort-room.mjs'
 import {arenaRequest} from './arena-room.mjs'
 import {advanceTable} from './tempo.mjs'
 import {startSolo} from './solo.mjs'
@@ -10,6 +11,10 @@ import {create,join,act,view} from './game.mjs'
 
 const rooms=new Map()
 const files=new Map([
+  ['/escort',['escort.html','text/html']],
+  ['/escort.css',['escort.css','text/css']],
+  ['/escort-ui.mjs',['escort-ui.mjs','text/javascript']],
+  ['/escort-cards.mjs',['escort-cards.mjs','text/javascript']],
   ['/campaign',['arena.html','text/html']],
   ['/campaign.css',['campaign.css','text/css']],
   ['/arena',['arena.html','text/html']],
@@ -69,6 +74,9 @@ async function handle(req,res) {
   if(req.method==='GET' && files.has(path)) {
     const [data,type]=files.get(path)
     return send(res,data,200,type)
+  }
+  if(req.method==='POST'&&['/escort/join','/escort/act','/escort/state'].includes(path)){
+    return send(res,{...escortRequest(path,await input(req)),inviteOrigin:inviteOrigin(req)})
   }
   if(req.method==='POST'&&['/arena/join','/arena/act','/arena/state'].includes(path)){
     const result=arenaRequest(path,await input(req))
