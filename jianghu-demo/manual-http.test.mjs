@@ -158,3 +158,72 @@ test('同师多人拜师，传世一回，第二位只能自练，前帖不变',
   assert.deepEqual(v.history[0],old)
   assert.equal(v.collection.at(-1),'劈浪')
 })
+
+test('单人首年双席教学，随后自动备招直至亲自论剑',async()=>{
+  const a=await post('join',{solo:true})
+  let v=await state(a)
+  for(const i of [0,1]){
+    assert.equal(v.phase,'pack')
+    assert.equal(v.me,i)
+    v=await act(a,v,'pack',{cards:[0,1,2]})
+  }
+  for(const age of [18,21,24,27,30,33]){
+    for(const i of [0,1]){
+      assert.equal(v.age,age)
+      assert.equal(v.phase,'road')
+      assert.equal(v.me,i)
+      assert.ok(v.collection.includes(v.draw))
+      const before=v
+      v=await act(a,v,'go')
+      await act(a,before,'go',{},true)
+    }
+    assert.equal(v.phase,'report')
+    v=await act(a,v,'next')
+  }
+  assert.equal(v.phase,'ticket')
+  assert.equal(v.draw,null)
+  v=await act(a,v,'choose',{event:0,player:1})
+  assert.equal(v.phase,'duel')
+  assert.equal(v.me,1)
+  assert.equal(v.draw,null)
+  assert.deepEqual(v.cards,v.collection)
+  v=await act(a,v,'fight')
+  assert.equal(v.phase,'report')
+  assert.ok(v.last.duel)
+  assert.equal((await complete([a])).phase,'end')
+})
+test('混合备招仅等有选择的席位，自动抽取不泄露、不重抽，三擂前同样跳过',async()=>{
+  const a=await post('join',{name:'甲'})
+  const b=await post('join',{name:'乙',code:a.code})
+  let v=await act(a,await state(a),'start')
+  for(const seat of [a,b])v=await act(seat,v,'pack',{cards:[0,1,2]})
+  v=await act(a,v,'go')
+  v=await act(b,v,'stay')
+  v=await act(a,v,'go')
+  for(const seat of [a,b])v=await act(seat,v,'next')
+  v=await act(b,v,'train')
+  for(const age of [21,24,27,30,33,36]){
+    assert.deepEqual(v.pending,[1])
+    assert.equal(v.age,age)
+    assert.equal(v.phase,age===36?'finalPack':'pack')
+    assert.equal(v.teacher,null)
+    assert.equal(v.players[0].ready,true)
+    assert.ok(!('draw' in v.players[0]))
+    assert.ok(!('cards' in v.players[0]))
+    const auto=await state(a)
+    assert.deepEqual(auto.collection,auto.cards)
+    if(age===36)assert.equal(auto.draw,null)
+    else assert.ok(auto.cards.includes(auto.draw))
+    await act(a,v,'pack',{cards:[0,1,2]},true)
+    assert.equal((await state(a)).draw,auto.draw)
+    v=await act(b,v,'pack',{cards:[1,2,3]})
+    assert.equal((await state(a)).draw,auto.draw)
+    if(age===36)break
+    assert.equal(v.phase,'road')
+    assert.deepEqual(v.pending,[0,1])
+    for(const seat of [a,b])v=await act(seat,v,'go')
+    for(const seat of [a,b])v=await act(seat,v,'next')
+  }
+  assert.notEqual(v.phase,'finalPack')
+  assert.equal((await complete([a,b])).phase,'end')
+})

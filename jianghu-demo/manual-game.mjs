@@ -47,7 +47,7 @@ function journey(g){
   g.teacher=null
   for(const p of g.players)Object.assign(p,{learned:null,draw:null,usingSecret:false})
   log(g,g.age+'岁 · '+g.event.title)
-  phase(g,'pack',g.active)
+  prepare(g,'pack')
 }
 function takeTeacher(g){
   if(!g.deck.length)return sample(g.teachers.length?g.teachers:initialRing)
@@ -142,7 +142,7 @@ function nextStudent(g){
     g.order=order(g,6)
     for(const p of g.players)Object.assign(p,{draw:null,usingSecret:false})
     log(g,'三十六岁 · 故人来请，陆遥问剑。')
-    phase(g,'finalPack',ids(g))
+    prepare(g,'finalPack')
     return
   }
   g.reflect=[...g.order]
@@ -186,6 +186,21 @@ function advanceReport(g){
 function chooseOption(g,b){
   check(Number.isInteger(b.index)&&g.options[b.index],'请重新选择')
   return g.options[b.index]
+}
+function prepare(g,name){
+  phase(g,name,ids(g))
+  // Everyone learns packing at eighteen. Later the server can resolve a
+  // forced selection immediately, without skipping a choice of secret art.
+  if(g.age===18)return
+  g.pending=g.pending.filter(i=>{
+    const p=g.players[i]
+    if(p.collection.length!==3||(name==='pack'&&p.secret))return true
+    pack(g,p,{cards:[0,1,2]})
+    return false
+  })
+  if(g.pending.length)return
+  if(name==='pack')crossroad(g)
+  else nextTicket(g)
 }
 function pack(g,p,b){
   if(b.secret===true){

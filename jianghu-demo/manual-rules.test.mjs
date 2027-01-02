@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {start,act} from './manual-game.mjs'
 import assert from 'node:assert/strict'
 import {initialRing,events,readChain,relocate,publishOptions,insights,passes,route} from './manual-rules.mjs'
 
@@ -91,4 +92,20 @@ test('第三手悟招保留当年同伴亲自用独门改变的第二手',()=>{
   const memory={...events('阿禾')[1],...r,attendees:[0,1],snapshot:g}
   const options=insights([memory],0,[{move:'落梅',age:24}],[])
   assert.ok(options.some(o=>o.from==='照影'&&o.to==='落梅'))
+})
+
+test('即便只有三张收藏，冒险仍允许放弃随机抽牌，改带独门',()=>{
+  const g={players:[{name:'甲',school:'华山'},{name:'乙',school:'武当'}],step:0}
+  start(g)
+  for(const i of [0,1])act(g,i,{step:g.step,action:'pack',cards:[0,1,2]})
+  for(const i of [0,1])act(g,i,{step:g.step,action:'go'})
+  // A compact fixture independent of how many private books were self-taught.
+  g.players[1].secret={event:0,from:'听雨',to:'照影',seen:true}
+  for(const i of [0,1])act(g,i,{step:g.step,action:'next'})
+  assert.equal(g.phase,'pack')
+  assert.deepEqual(g.pending,[1])
+  act(g,1,{step:g.step,action:'pack',secret:true})
+  assert.equal(g.players[1].draw,null)
+  assert.ok(g.players[1].usingSecret)
+  assert.equal(g.phase,'road')
 })
