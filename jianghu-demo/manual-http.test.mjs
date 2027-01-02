@@ -227,3 +227,23 @@ test('混合备招仅等有选择的席位，自动抽取不泄露、不重抽�
   assert.notEqual(v.phase,'finalPack')
   assert.equal((await complete([a,b])).phase,'end')
 })
+
+test('拜师前看见真实旧事的悟招机会，不泄露旧手牌',async()=>{
+  const a=await post('join',{solo:true})
+  let v=await state(a)
+  for(let i=0;i<2;i++)v=await act(a,v,'pack',{cards:[0,1,2]})
+  for(let i=0;i<2;i++)v=await act(a,v,'go')
+  v=await act(a,v,'next')
+  assert.equal(v.age,21)
+  assert.equal(v.teacher,'听雨')
+  v=await act(a,v,'go')
+  assert.ok(v.opportunities.some(o=>o.title==='渡船断缆'&&o.from==='归燕'&&o.to==='听雨'))
+  assert.deepEqual(Object.keys(v.opportunities[0]).sort(),['event','from','slot','title','to'])
+  v=await act(a,v,'stay')
+  v=await act(a,v,'go')
+  v=await act(a,v,'next')
+  const possible=v.opportunities
+  v=await act(a,v,'train')
+  assert.equal(v.phase,'insight')
+  assert.deepEqual(v.options,possible)
+})

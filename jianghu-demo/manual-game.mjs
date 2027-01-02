@@ -294,6 +294,16 @@ export function act(g,i,b){
   else nextTicket(g)
 }
 
+// A potential counter must come from the same frozen replay as the real
+// insight. A competing student can still claim that memory before this seat.
+function opportunities(g,me){
+  const p=g.players[me]
+  const move=g.phase==='road'?g.teacher:g.phase==='study'?p.learned:null
+  if(!move||!g.pending.includes(me)||p.secret||g.age>=33)return []
+  const claimed=g.players.flatMap(x=>x.secret?[x.secret.event]:[])
+  return insights(g.memories,me,[{move,age:g.age}],claimed)
+}
+
 export function view(g,me){
   const p=g.players[me]
   const players=g.players.map(({name,school,skill,secret,learned,usingSecret},i)=>({
@@ -306,7 +316,7 @@ export function view(g,me){
     leader:order[0],teacher,history,last,duels,score,stage,winner,champion,log,
     event:g.event?{...pathFor(g,g.event),duel:g.age===36}:null,
     collection:p.collection,draw:p.draw,usingSecret:p.usingSecret,cards:p.cards,
-    options:pending.includes(me)?g.options:[],
+    options:pending.includes(me)?g.options:[],opportunities:opportunities(g,me),
     tickets:g.tickets.map(t=>({...pathFor(g,g.events[t.id]),attendees:t.attendees}))}
 }
 
